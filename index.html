@@ -1566,7 +1566,7 @@ function plateSVG(color,state,opts={}){const id='p'+(pid++),c=PC[color]||PC.red,
 /* ---------- today ---------- */
 function counts(){const s=cur();let tot=0,dn=0;todayGroups().forEach(gr=>gr.forEach(e=>{tot+=Math.max(+e.sets||2,(s.ex[e.id]||[]).length);dn+=(s.ex[e.id]||[]).filter(x=>x&&x.d).length}));return[dn,tot]}
 
-const VERSION=BETA?'0.28 beta':'0.28';
+const VERSION=BETA?'0.28.1 beta':'0.28.1';
 const NEWS=[['The monthly showdown','Crew rankings are now monthly. Earn points for every day you train, your sets, PRs and active weeks. Arena → This month shows the board and how many days are left.'],['Win the month','The top lifter on the last day gets a crown and the Champion title for the whole next month, plus a gold cup. 2nd and 3rd get silver and bronze cups.'],['Month-end reveal','On the 1st your crew sees the final podium. The weekly recap is now a monthly recap.']];
 const isDark=()=>document.documentElement.dataset.mode==='dark';
 function applyTheme(){const t=st.set.theme||'auto',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');const m=t==='auto'?(mq&&mq.matches?'dark':'light'):t;document.documentElement.dataset.mode=m;const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',m==='dark'?'#07080c':'#f7f5f1')}
@@ -4653,7 +4653,7 @@ async function ph27Picked(file){const sh=st.sheet;if(!sh||sh.type!=='post'||!fil
  const d=await ph27Shrink(file);sh.busy=0;if(!d){toast('Could not read that photo');renderSheet();return}sh.img=d;try{haptic('tap')}catch(e){}renderSheet()}
 async function post27Go(b){const sh=st.sheet,s=st.sessions[sh.key];if(!s)return true;const cap=(($('capin')||{}).value||'').trim();sh.cap=cap;b.disabled=true;b.textContent=sh.img?'Uploading photo…':'Posting…';
  let photo=null;
- if(sh.img){const r=await crewCall('photo/up',{img:sh.img.split(',')[1]});if(!r||r.error||!r.pid){b.disabled=false;b.textContent='Post with photo';toast(r&&r.error&&r.error.length<80&&!/^HTTP/.test(r.error)?r.error:'Could not upload the photo. Check your connection');return true}
+ if(sh.img){const r=await crewCall('photo/up',{img:sh.img.split(',')[1]});if(!r||r.error||!r.pid){b.disabled=false;b.textContent='Post with photo';toast(r&&r.error&&r.error.length<80&&!/^HTTP|too big/i.test(r.error)?r.error:r&&/too/i.test(r.error||'')?'That photo is too large. Try another one':'Could not upload the photo. Check your connection');return true}
   photo=r.pid;PH27[r.pid]=sh.img;try{await IDB.put('ph27:'+r.pid,sh.img)}catch(e){}const L=ph27List();L.push({pid:r.pid,date:s.date,day:postData(s).day,ts:Date.now(),exp:r.exp});ph27Put(L)}
  const post={type:'workout',cap,data:postData(s)};if(photo)post.photo=photo;
  const r=await crewCall('post',{post});b.disabled=false;if(r.error){b.textContent=sh.img?'Post with photo':'Post';toast('Could not post. Check your connection');return true}
@@ -4911,6 +4911,13 @@ recapHTML=function(){if(!mrecDue31())return '';const pm=prevMo31(),v=st.cs.crew.
  return `<div class="card recap"><div class="ghd"><b>📊 ${esc(moName31(pm))} in ${esc(st.cs.crew.name)}</b><button class="gx" id="mrecx31" aria-label="Dismiss">✕</button></div><div class="rgrid"><div><span>👑 Champion</span><b>${top[0]?esc(top[0].name):'–'}</b></div><div><span>📈 Most improved</span><b>${imp&&imp.d>0&&pp?esc(imp.r.name):'–'}</b></div><div><span>🏋️ Workouts</span><b>${days}</b></div><div><span>🏆 PRs</span><b>${prs}</b></div><div><span>⭐ Top post</span><b>${tp&&tp.n?esc((memberOf(tp.p.by)||{name:'?'}).name)+` · ${tp.n} reacts`:'–'}</b></div></div></div>`};
 
 function boot31(){setInterval(mrevCheck31,4000);setTimeout(mrevCheck31,2500)}
+/* ---------- 0.28.1: any phone photo works ---------- */
+ph27Shrink=async function(file){const url=URL.createObjectURL(file);try{let im;
+ try{im=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url})}
+ const W0=im.width||im.naturalWidth,H0=im.height||im.naturalHeight;if(!W0||!H0)throw new Error('bad');
+ let sw=W0,sh=H0;if(W0/H0>0.8)sw=Math.round(H0*0.8);else sh=Math.round(W0/0.8);const sx=Math.round((W0-sw)/2),sy=Math.round((H0-sh)/2);
+ let w=Math.min(864,sw),q=.78,d='';for(let t=0;t<12;t++){const h=Math.round(w/0.8),cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,sx,sy,sw,sh,0,0,w,h);d=cv.toDataURL('image/jpeg',q);if(d.length<=180000)break;if(q>.56)q-=.08;else w=Math.round(w*.85)}
+ try{im.close&&im.close()}catch(e){}return d.startsWith('data:image/jpeg')&&d.length<=290000?d:''}catch(e){return ''}finally{URL.revokeObjectURL(url)}};
 /* ---------- background art ---------- */
 const ICONS={
  dumbbell:'<rect x="4" y="34" width="9" height="32" rx="3"/><rect x="13" y="24" width="12" height="52" rx="4"/><rect x="25" y="45" width="50" height="10" rx="3"/><path d="M33 45v10M38 45v10M62 45v10M67 45v10"/><rect x="75" y="24" width="12" height="52" rx="4"/><rect x="87" y="34" width="9" height="32" rx="3"/>',
