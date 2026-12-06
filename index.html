@@ -1442,6 +1442,48 @@ h3{font-weight:700;letter-spacing:-.015em}
 @keyframes rise31{to{opacity:1;transform:none}}
 .mrme31{font-size:14.5px;margin:16px 6px}
 .md31 .ic27{width:18px;height:18px}.md31.s .ic27{color:#cfd4dc}.md31.b .ic27{color:#c98a4a}
+/* ===== 0.29 clean overhaul ===== */
+.ch29{position:relative;border-radius:22px;overflow:hidden;margin:0 0 12px;border:1px solid var(--hair27);min-height:132px;isolation:isolate}
+.ch29>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.ch29s{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,9,12,.25),rgba(8,9,12,.72) 60%,rgba(8,9,12,.9))}
+html[data-mode=light] .ch29s{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.8) 60%,rgba(255,255,255,.94))}
+.ch29r{display:flex;align-items:center;gap:12px;padding:16px 14px 10px}
+.ch29c{border:0;background:none;padding:0;flex:none;cursor:pointer;width:50px;height:50px;display:grid;place-items:center}
+.ch29c svg{width:50px;height:50px}
+.ch29t{flex:1;min-width:0;display:flex;flex-direction:column}
+.ch29t h2{font-size:21px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch29m{font-size:13px;color:var(--mute)}
+.lv29{color:#3bb273;font-weight:700}.lv29 i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3bb273;margin-right:4px;animation:pl29 1.6s infinite}
+@keyframes pl29{50%{opacity:.35}}
+.ic29{position:relative;width:38px;height:38px;flex:none;border-radius:12px;border:1px solid var(--hair27);background:rgba(127,127,127,.12);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ic29 .ic27{width:18px;height:18px;color:var(--ink);vertical-align:0}
+.bd29{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef2b36;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal}
+.cp29{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:0 14px 14px;padding:9px 12px;border-radius:12px;border:1px solid var(--hair27);background:rgba(127,127,127,.1);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.cp29l b{color:var(--gold27hi)}
+.cp29b{flex:1;height:5px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden}
+.cp29b u{display:block;height:100%;background:linear-gradient(90deg,#a8791f,#f2d68e);border-radius:3px}
+.cp29n{color:var(--mute);font-variant-numeric:tabular-nums}
+.seg29{margin:0 auto 12px}
+.b29n{text-align:center;font-size:12px;margin:-2px 0 14px}
+.cs29 .card{margin-bottom:10px}
+/* fewer pieces on feed cards */
+.p27 .pbad,.p27 .roast,.p27 .pcmp{display:none!important}
+.p27 .hofb{font-size:12px;opacity:.55;padding:2px 0;background:none;border:0;color:var(--mute)}
+/* reactions as quiet icon buttons */
+.prx .rx,.mrx{font-size:16px}
+.prx .rx .ic27,.mrx .ic27{color:var(--mute);width:17px;height:17px}
+.prx .rx.on .ic27,.prx .rx[aria-pressed=true] .ic27,.mrx.on .ic27{color:var(--gold27hi)}
+/* stats */
+.vbars div i{background:rgba(217,180,95,.3)!important}
+.vbars div.cur i{background:linear-gradient(180deg,#f2d68e,#c9a04a)!important}
+.qx29 summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.qx29 summary::-webkit-details-marker{display:none}
+.qx29 summary .sub{flex:1;font-size:12.5px}
+.qx29[open] summary .chev{transform:rotate(90deg)}
+.qx29 .qin29{margin:12px 0 0;padding:0;background:none!important;border:0!important;box-shadow:none!important}
+.h29{display:none!important}
+.more29{display:block;margin:10px auto 0}
+.f29{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;margin-right:4px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -1566,8 +1608,8 @@ function plateSVG(color,state,opts={}){const id='p'+(pid++),c=PC[color]||PC.red,
 /* ---------- today ---------- */
 function counts(){const s=cur();let tot=0,dn=0;todayGroups().forEach(gr=>gr.forEach(e=>{tot+=Math.max(+e.sets||2,(s.ex[e.id]||[]).length);dn+=(s.ex[e.id]||[]).filter(x=>x&&x.d).length}));return[dn,tot]}
 
-const VERSION=BETA?'0.28.1 beta':'0.28.1';
-const NEWS=[['The monthly showdown','Crew rankings are now monthly. Earn points for every day you train, your sets, PRs and active weeks. Arena → This month shows the board and how many days are left.'],['Win the month','The top lifter on the last day gets a crown and the Champion title for the whole next month, plus a gold cup. 2nd and 3rd get silver and bronze cups.'],['Month-end reveal','On the 1st your crew sees the final podium. The weekly recap is now a monthly recap.']];
+const VERSION=BETA?'0.29 beta':'0.29';
+const NEWS=[['A cleaner Overload','Crew is now three tabs: Feed, Board and Chat. Trophies, records, titles, rivals, awards and crew settings moved into the Crew page behind the gear.'],['No more emojis','Reactions, badges, trophies and the rest of the app now use clean line icons. Emojis you type in chat and captions stay yours.'],['Tidier screens','Feed shows one card on top at most. Today and Stats have less on screen, with quests tucked into one card.']];
 const isDark=()=>document.documentElement.dataset.mode==='dark';
 function applyTheme(){const t=st.set.theme||'auto',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');const m=t==='auto'?(mq&&mq.matches?'dark':'light'):t;document.documentElement.dataset.mode=m;const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',m==='dark'?'#07080c':'#f7f5f1')}
 function todayGroups(){const p=pd(),sw=(cur().swap)||{};return p.groups.map(gr=>gr.map(e=>sw[e.id]||e))}
@@ -1673,7 +1715,7 @@ function renderStats(){const wd=weekDates(today()),w=weekAgg(wd);
  const keys=MUSCLES.filter(k=>planned[k]||m[k]);const max=Math.max(1,...keys.map(k=>Math.max(planned[k]||0,m[k]||0)));
  h+=`<div class="card sec"><h3>Sets by muscle</h3><p class="sub">Logged this week against what your plan calls for.</p>${keys.length?keys.map(k=>`<div class="mrow"><span>${k}</span><span class="t"><i style="width:${Math.round((m[k]||0)/max*100)}%;background:${mcol(k)}"></i></span><b>${m[k]||0}<span class="sub">/${planned[k]||0}</span></b></div>`).join(''):'<p class="sub">Add exercises to your plan to see this.</p>'}</div>`;
  const wk=[];for(let i=7;i>=0;i--){const d=toD(wd[0]);d.setDate(d.getDate()-i*7);const ws=weekDates(iso(d));wk.push({lbl:md(ws[0]),a:weekAgg(ws)})}const vmax=Math.max(1,...wk.map(x=>x.a.vol));
- h+=`<div class="card"><h3>Weekly volume</h3><p class="sub">Total ${U()} moved, last 8 weeks. This week in blue.</p><div class="vbars">${wk.map((x,i)=>`<div class="${i===7?'cur':''}"><span>${x.a.vol?kfmt(x.a.vol):''}</span><i style="height:${Math.round(x.a.vol/vmax*100)}%"></i><span>${x.lbl}</span></div>`).join('')}</div></div>`;
+ h+=`<div class="card"><h3>Weekly volume</h3><p class="sub">Total ${U()} moved, last 8 weeks. This week in gold.</p><div class="vbars">${wk.map((x,i)=>`<div class="${i===7?'cur':''}"><span>${x.a.vol?kfmt(x.a.vol):''}</span><i style="height:${Math.round(x.a.vol/vmax*100)}%"></i><span>${x.lbl}</span></div>`).join('')}</div></div>`;
  let streak=0;for(let i=0;i<104;i++){const d=toD(wd[0]);d.setDate(d.getDate()-i*7);const ws=weekDates(iso(d));const any=Object.values(st.sessions).some(s=>real(s)&&s.date>=ws[0]&&s.date<=ws[6]&&Object.values(s.ex||{}).some(has));if(any)streak++;else if(i>0)break}
  h+=`<div class="card"><div class="ghd"><h3>Consistency</h3><span class="sub"><b style="color:var(--ink);font:900 22px Archivo">${streak}</b> week streak</span></div><div class="heat" style="margin-top:10px"><span></span>${DN.map(d=>`<span style="text-align:center">${d[0]}</span>`).join('')}`;
  const start=toD(wd[0]);start.setDate(start.getDate()-77);const td=today();
@@ -1777,7 +1819,7 @@ function saveRename(){const r=$('rename');if(!r)return;const v=r.value.trim();if
 main.addEventListener('focusout',e=>{if(e.target.id==='rename')setTimeout(saveRename,0)});
 main.addEventListener('keydown',e=>{if(e.target.id==='rename'&&e.key==='Enter'){e.preventDefault();e.target.blur();return}if(e.target.id==='psearch'&&e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();if(!q)return;const hit=LIB.find(x=>x[0].toLowerCase()===q.toLowerCase());if(hit)addFromPicker(...hit);else addFromPicker(q,'Other',8,12)}});
 main.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=st.plan&&st.plan.days[st.pday];
- if(await click31(b))return;if(await click29(b))return;if(await click28(b))return;if(await click27(b))return;if(await click25(b))return;if(await click24(b))return;if(await click23(b))return;if(await click22(b))return;if(await click21(b))return;if(await click20(b))return;if(await click18(b))return;if(await click17(b))return;if(await click16(b))return;if(await click15(b))return;if(await click14(b))return;if(await crewClick(b))return;
+ if(await click33(b))return;if(await click31(b))return;if(await click29(b))return;if(await click28(b))return;if(await click27(b))return;if(await click25(b))return;if(await click24(b))return;if(await click23(b))return;if(await click22(b))return;if(await click21(b))return;if(await click20(b))return;if(await click18(b))return;if(await click17(b))return;if(await click16(b))return;if(await click15(b))return;if(await click14(b))return;if(await crewClick(b))return;
  if(await acctClick(b))return;if(await click13(b))return;
  if(b.id==='openprof'){st.profile=true;render();window.scrollTo({top:0});return}
  if(b.id==='pclose2'){st.profile=false;render();return}
@@ -1884,7 +1926,7 @@ function renderSheet(){const el=$('sheet'),sh=st.sheet;if(!sh){el.innerHTML='';r
 $('sheet').addEventListener('input',e=>{if(e.target.id==='bwin'){const v=parseFloat(e.target.value);st.set.bw=v>0&&v<1000?v:'';saveSet()}});
 $('sheet').addEventListener('click',async e=>{if(e.target.id==='sheetbg'){if(st.sheet&&st.sheet.type==='news')markNews();st.sheet=null;renderSheet();return}const b=e.target.closest('button');if(!b)return;
  if(b.id==='sheetx'){if(st.sheet&&st.sheet.back){st.sheet=st.sheet.back;renderSheet();return}st.sheet=null;st.confirm=null;renderSheet();return}
- if(await sheetClick28(b))return;if(await sheetClick27(b))return;if(await sheetClick25(b))return;if(await sheetClick24(b))return;if(await sheetClick23(b))return;if(await sheetClick22(b))return;if(await sheetClick21(b))return;if(await sheetClick19(b))return;if(await sheetClick18(b))return;if(await sheetClick17(b))return;if(await sheetClick16(b))return;if(await sheetClick15(b))return;if(await sheetClick14(b))return;if(await crewSheetClick(b))return;if(await acctSheetClick(b))return;if(await sheetClick13(b))return;
+ if(await sheetClick33(b))return;if(await sheetClick28(b))return;if(await sheetClick27(b))return;if(await sheetClick25(b))return;if(await sheetClick24(b))return;if(await sheetClick23(b))return;if(await sheetClick22(b))return;if(await sheetClick21(b))return;if(await sheetClick19(b))return;if(await sheetClick18(b))return;if(await sheetClick17(b))return;if(await sheetClick16(b))return;if(await sheetClick15(b))return;if(await sheetClick14(b))return;if(await crewSheetClick(b))return;if(await acctSheetClick(b))return;if(await sheetClick13(b))return;
  if(b.id==='newsok'){markNews();st.sheet=null;renderSheet();setTimeout(()=>{if(!weekReport())checkUnlocks()},300);return}
  if(b.id==='shareprof2'){st.sheet={type:'share',title:'Share your rank'};renderSheet();const r=await profileCard();if(st.sheet&&st.sheet.type==='share'){st.sheet.url=r.url;st.sheet.file=r.file;renderSheet()}return}
  if(b.id==='missno'){missGuard=false;st.sheet=null;renderSheet();mirrorNow();return}
@@ -2960,9 +3002,9 @@ function trophyRoomHTML(list,owner){const L=list||trophies(),got=L.filter(t=>t.e
 function renderCrew14(){const sub=st.sub.crew||'feed';if(!crewOn())return `<div class="ghd"><h2>Crew</h2></div>`+crewEmptyHTML();
  if(!st.cs){syncCrew(true);return `<div class="ghd"><h2>Crew</h2></div><div class="card"><p class="sub">Loading your crew…</p></div>`}
  setTimeout(()=>syncCrew(),50);wsConnect();const c=st.cs.crew,cu=chatUnread();
- let h=crewHead14()+seg('crew',[['feed','Feed'],['chat','Chat'+(cu?` (${cu>9?'9+':cu})`:'')],['arena','Arena']],sub);
+ let h=crewHead14()+seg('crew',[['feed','Feed'],['arena','Board'],['chat','Chat'+(cu?` (${cu>9?'9+':cu})`:'')]],sub);
  if(sub==='chat')return h+chatHTML();
- if(sub==='feed'){const posts=st.cs.posts||[];h+=raidCard()+liveStrip()+recapHTML();const s=lastFinished();h+=s&&!s.posted?`<button class="card postnudge" id="postlast"><span class="pn27">📸</span><div><b>Post your ${esc(postData(s).day)}</b><div class="sub">Add a selfie and share it with the crew</div></div></button>`:'';
+ if(sub==='feed'){const posts=st.cs.posts||[];h+=pin29();const s=lastFinished();h+=s&&!s.posted?`<button class="card postnudge" id="postlast"><span class="pn27">📸</span><div><b>Post your ${esc(postData(s).day)}</b><div class="sub">Add a selfie and share it with the crew</div></div></button>`:'';
   h+=posts.length?feed17(posts):`<div class="card"><p class="sub">No posts yet. Finish a workout and tap Post to crew, or share the code <b>${esc(c.code)}</b> so friends can join.</p></div>`}
  else h+=arena15();
  return h}
@@ -4918,6 +4960,80 @@ ph27Shrink=async function(file){const url=URL.createObjectURL(file);try{let im;
  let sw=W0,sh=H0;if(W0/H0>0.8)sw=Math.round(H0*0.8);else sh=Math.round(W0/0.8);const sx=Math.round((W0-sw)/2),sy=Math.round((H0-sh)/2);
  let w=Math.min(864,sw),q=.78,d='';for(let t=0;t<12;t++){const h=Math.round(w/0.8),cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,sx,sy,sw,sh,0,0,w,h);d=cv.toDataURL('image/jpeg',q);if(d.length<=180000)break;if(q>.56)q-=.08;else w=Math.round(w*.85)}
  try{im.close&&im.close()}catch(e){}return d.startsWith('data:image/jpeg')&&d.length<=290000?d:''}catch(e){return ''}finally{URL.revokeObjectURL(url)}};
+/* ---------- 0.29: clean overhaul ---------- */
+/* more line icons, so nothing in the app's own design is an emoji */
+Object.assign(IC27,{
+ home:'<path d="M4 11.5 12 5l8 6.5M6 10v9.5h12V10M10 19.5v-5h4v5"/>',
+ leaf:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7"/>',
+ ghost:'<path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><circle cx="10" cy="10.5" r=".9"/><circle cx="14" cy="10.5" r=".9"/>',
+ tree:'<path d="M12 3l5 6h-3l4 5h-3l4 5H5l4-5H6l4-5H7zM12 19v2.5"/>',
+ egg:'<path d="M12 3c3.6 0 6.5 5.4 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.4 8.4 3 12 3z"/>',
+ clap:'<path d="M8 13.5 5.6 11a1.5 1.5 0 0 1 2.1-2.1l3.1 3.1M9.5 10 7 7.5a1.5 1.5 0 0 1 2.1-2.1l4.5 4.5M11.5 8.2 10.4 7a1.5 1.5 0 0 1 2.1-2.1l4 4c2.4 2.4 2.4 6 0 8.4s-6 2.4-8.4 0L6 15"/><path d="M17 3.5l.6-1.5M19.5 5.5 21 5M15 3l-.3-1.5"/>',
+ dot:'<circle cx="12" cy="12" r="3.5"/>'});
+Object.assign(EM27,{'👏':'clap','🏠':'home','🦃':'leaf','🍂':'leaf','🍁':'leaf','🌿':'leaf','☘':'leaf','☘️':'leaf','🍀':'leaf','👻':'ghost','🎃':'ghost','🦇':'ghost','🎄':'tree','🎅':'tree','💘':'heart','💕':'heart','🐣':'egg','🥚':'egg','🌸':'egg','🐓':'sun','🌅':'sun','🏹':'target','🧊':'snow','🎹':'music','🌍':'compass','⚖':'chart','⚖️':'chart','🌋':'flame','⛓':'link','⛓️':'link','🗣':'megaphone','🗣️':'megaphone','📨':'megaphone','🌃':'moon','🛋':'moon','🛋️':'moon','⏭':'repeat','⏭️':'repeat','🃏':'dice','🪞':'eye','🎗':'medal','🎗️':'medal','💥':'bolt','💨':'bolt','👹':'skull','🧹':'spark','😂':'spark','😜':'spark','🫠':'spark','😮':'spark','👽':'spark','🔢':'note','🔤':'note','↩':'repeat','↩️':'repeat','↪':'repeat','↪️':'repeat','🛻':'trend','🚌':'trend','🚛':'trend','✈':'trend','✈️':'trend','🐘':'shield','🦖':'shield','🐋':'shield','🦍':'shield','🐺':'shield','🦁':'shield','🐻':'shield','🦅':'shield','🐉':'shield','🦈':'shield','🐐':'shield','🐂':'shield','🦚':'shield','🗿':'shield','🥷':'shield','🌌':'star','🎇':'spark'});
+/* every emoji the app draws becomes a line icon; ones without a match get a small dot. Only words people type keep their emojis */
+const RX33=new RegExp('('+Object.keys(EM27).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\uFE0F?|(?![©®™])\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic}|[\\u{1F3FB}-\\u{1F3FF}])*|[\\u{1F1E6}-\\u{1F1FF}]{2}','gu');
+const SKIP33='svg,textarea,input,select,script,style,.pcap,.pcm,.bub,.mname,.cb2motto,.motto,.ma25,.mu25,[data-noic],[contenteditable]';
+polish27=function(root){if(!root||root.nodeType!==1)return;if(root.closest&&root.closest('svg'))return;
+ const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),hit=[];let n;
+ while((n=tw.nextNode())){const v=n.nodeValue;if(!v||v.length>800)continue;RX33.lastIndex=0;if(!RX33.test(v))continue;const pe=n.parentElement;if(!pe||pe.closest(SKIP33))continue;hit.push(n)}
+ hit.forEach(t=>{const pe=t.parentElement,toastEl=pe&&pe.id==='toast';RX33.lastIndex=0;
+  if(toastEl){pe.textContent=t.nodeValue.replace(RX33,'').replace(/\s{2,}/g,' ').trim();return}
+  const html=esc(t.nodeValue).replace(RX33,m=>{const k=EM27[m]||EM27[m.replace(/️/g,'')];return ic27(k||'dot')});
+  const sp=document.createElement('span');sp.className='em27';sp.innerHTML=html;t.replaceWith(sp)})};
+
+/* ---------- crew: slim header ---------- */
+crewHead14=function(){const c=st.cs.crew,R=crewRankInfo(),n=bellUnread(),live=Object.keys(st.liveMap||{}).length,mem=(st.cs.members||[]).length;
+ return `<div class="ch29">${sceneSVG(c.banner,c.level||1,'crew'+c.code)}<div class="ch29s"></div>
+ <div class="ch29r"><button class="ch29c" id="crestbtn" aria-label="Crew crest">${crestSVG(c.crest,R.r,46)}</button><div class="ch29t"><h2>${esc(c.name)}</h2><span class="ch29m">${c.founders?'<span class="fbadge f29">★ Founders</span> ':''}${mem} member${mem===1?'':'s'} · ${RANKS[R.r][0]} crew${live?` · <b class="lv29"><i></i>${live} training</b>`:''}</span></div>
+ <button class="ic29" id="bellbtn" aria-label="Activity${n?`, ${n} new`:''}">${ic27('bell')}${n?`<i class="bd29">${n>9?'9+':n}</i>`:''}</button><button class="ic29" id="crinfo" aria-label="Crew page">${ic27('gear')}</button></div>
+ ${R.nx?`<button class="cp29" id="crewrankbtn"><span class="cp29l">Next: <b>${RANKS[R.r+1][0]}</b></span><i class="cp29b"><u style="width:${Math.round(R.frac*100)}%"></u></i><span class="cp29n">${(R.nx-R.pts).toLocaleString()} pts</span></button>`:''}</div>`};
+
+/* ---------- feed: one card on top at most ---------- */
+function pin29(){try{const s=lastFinished();if(s&&!s.posted)return '';if(typeof mrecDue31==='function'&&mrecDue31())return recapHTML();return raidCard()}catch(e){return ''}}
+
+/* ---------- board: the month first, all-time second, nothing else ---------- */
+function allBoard29(){const me=myId(),rows=(st.cs.members||[]).filter(m=>m.profile).slice().sort((a,b)=>(b.profile.power||0)-(a.profile.power||0));if(!rows.length)return `<div class="card"><p class="sub">No one has synced yet.</p></div>`;
+ const top=rows[0].profile.power||1,pod=[rows[1],rows[0],rows[2]];
+ let h=`<div class="podium pd31">${pod.map((m,i)=>{if(!m)return '<div></div>';const pl=[2,1,3][i];return `<button class="pod p${pl}" data-mem="${m.id}"><span class="pemb2 fr fr-${esc(m.profile.frame||'none')} au-${esc(m.profile.aura||'none')}">${emblem(m.profile.rank||0)}</span><b>${esc(m.name)}</b><span class="sub">${esc(m.profile.rname||'')}</span><span class="step">${pl}</span></button>`}).join('')}</div>`;
+ h+=`<div class="card alist">${rows.map((m,i)=>{const p=m.profile;return `<button class="arow${m.id===me?' me':''}" data-mem="${m.id}"><span class="apos">${i+1}</span>${avatar(m,34)}<span class="ainfo"><span><b>${esc(m.name)}</b>${typeof champ31==='function'&&champ31()&&champ31().id===m.id?crown31(champ31().mo):''}${m.ok?'<i class="vchk" title="Stats checked by the server">✓</i>':''}</span><span class="abar"><u style="width:${Math.round((p.power||0)/top*100)}%"></u></span><span class="sub">${esc(p.rname||'')} · ${p.streak||0} wk streak</span></span><b class="aval">${(p.power||0).toLocaleString()}</b></button>`}).join('')}</div><p class="sub b29n">All-time ranks by rank power: weeks trained and badges earned.</p>`;
+ return h}
+arena15=function(){const k=st.sub.board29==='all'?'all':'month';const sg=seg('board29',[['month','This month'],['all','All-time']],k).replace('class="seg2"','class="seg2 seg29"');
+ return sg+(k==='month'?monthBoard31():allBoard29())};
+
+/* ---------- the Crew page (gear): everything that used to crowd the tabs ---------- */
+function extras29(){const keep=st.sub.arena;st.sub.arena='all';let a='';try{a=arenaHTML()}catch(e){}st.sub.arena=keep;const i=a.indexOf('<div class="card"><h3>Titles</h3>');return i>=0?a.slice(i):''}
+function crew29(){const c=st.cs.crew,R=crewRankInfo(),own=c.owner===myId(),tw=Object.keys(c.trophies||{}).length;
+ return `<div class="ghd"><h2>${esc(c.name)}</h2><button class="btn sm" id="sheetx">Done</button></div>
+ <div class="card rows15">${row16('data-c29="rank"','🛡','Crew rank',R.nx?`${RANKS[R.r][0]} · ${(R.nx-R.pts).toLocaleString()} pts to ${RANKS[R.r+1][0]}`:RANKS[R.r][0])}${row16('data-c29="tro"','🏆','Trophies',`${tw} won`)}${row16('data-c29="rec"','📊','Records','Crew bests')}${row16('data-c29="fun"','🎖','Titles, rivals and awards','')}${row16('data-c29="raid"','⚔️','Weekly boss raid','')}</div>
+ <div class="card rows15">${row16('data-c29="info"','👥','Members and invite',`${(st.cs.members||[]).length} members`)}${row16('data-c29="card"','📸','Share crew card','')}${own?row16('data-c29="info2"','⚙','Crew settings','Name, banner, crest'):''}</div>`}
+function crewSec29(sh){const T={tro:['Trophies',()=>trophyCase()+raidWinsHTML()+hofHTML()],rec:['Records',()=>crewRecords()+seasonWall()],fun:['Titles, rivals and awards',()=>extras29()+jokeAwards()]}[sh.sec];if(!T)return '';let b='';try{b=T[1]()}catch(e){b='<p class="sub">Nothing here yet.</p>'}
+ return `<div class="ghd"><h2>${T[0]}</h2><button class="btn sm" id="sheetx">Done</button></div><div class="cs29">${b}</div>`}
+{const _s=sheet15;sheet15=function(sh){if(sh&&sh.type==='crew29'&&st.cs)return crew29();if(sh&&sh.type==='crewsec29'&&st.cs)return crewSec29(sh);return _s.apply(this,arguments)}}
+/* buttons inside a crew section sheet are handled by the same code as on the main screen */
+function fwd29(b){const c=b.cloneNode(true);c.hidden=true;c.style.display='none';$('main').appendChild(c);try{c.click()}finally{c.remove()}}
+async function sheetClick33(b){const sh=st.sheet,d=b.dataset;if(!sh)return false;
+ if(sh.type==='crew29'&&d.c29){const back={type:'crew29'};const k=d.c29;
+  if(k==='rank'){st.sheet=null;renderSheet();openRk22('crew');return true}
+  if(k==='info'||k==='info2'){st.sheet={type:'crewinfo',back};renderSheet();return true}
+  if(k==='card'){st.sheet=null;renderSheet();const t=document.createElement('button');t.id='crewcard';fwd29(t);return true}
+  if(k==='raid'){st.sheet=null;renderSheet();const t=document.createElement('button');t.id='raidbtn';fwd29(t);return true}
+  st.sheet={type:'crewsec29',sec:k,back};renderSheet();return true}
+ if(sh.type==='crewsec29'&&b.id!=='sheetx'&&(b.id||Object.keys(d).length)){fwd29(b);return true}
+ return false}
+async function click33(b){if(b.id==='crinfo'&&st.cs){st.sheet={type:'crew29'};renderSheet();return true}return false}
+
+/* ---------- Today and Stats: less on screen ---------- */
+function tidy29(){const m=$('main');if(!m)return;
+ if(st.tab==='log'){m.querySelectorAll('.card.yir,#openyir').forEach(e=>e.remove());m.querySelectorAll('.card.smart').forEach(e=>{if(/^\s*Season level/.test(e.textContent))e.remove()})}
+ if(st.tab==='stats'){const P=m.querySelector('.pane:not(.off)')||m;const kids=[...P.children];const find=t=>kids.find(e=>{const h=e.querySelector&&e.querySelector('h3');return h&&h.textContent.trim().startsWith(t)});
+  const h2=kids.find(e=>e.tagName==='H2'&&/Stats/.test(e.textContent));if(!h2)return;
+  const order=[h2,h2.nextElementSibling,kids.find(e=>e.classList&&e.classList.contains('tiles')),find('Weekly volume'),find('Consistency'),find('Sets by muscle'),find('PR board'),find('Goals')].filter(Boolean);
+  const seg=kids.find(e=>e.classList&&e.classList.contains('seg2'));const now=[...P.children].filter(e=>order.includes(e));if(now.some((e,i)=>e!==order[i])||(seg&&seg.nextElementSibling!==order[0])){let at=seg?seg.nextSibling:P.firstChild;order.forEach(e=>{P.insertBefore(e,at);at=e.nextSibling})}
+  const q=[find('Quest chains'),find('Weekly quests')].filter(Boolean);if(q.length&&!P.querySelector('.qx29')){const d=document.createElement('details');d.className='card qx29';d.innerHTML='<summary><b>Quests</b><span class="sub">Weekly quests and quest chains</span><span class="chev">›</span></summary>';q.forEach(e=>{e.classList.add('qin29');d.appendChild(e)});P.appendChild(d)}
+  const pb=find('PR board');if(pb&&!pb.dataset.t29){pb.dataset.t29='1';const rows=[...pb.querySelectorAll('.prow,.lrow,button.row,div.row')];const list=rows.length?rows:[...pb.children].slice(2);if(list.length>8){list.slice(8).forEach(e=>e.classList.add('h29'));const b=document.createElement('button');b.className='btn sm glass more29';b.textContent=`Show all ${list.length}`;b.onclick=()=>{pb.querySelectorAll('.h29').forEach(e=>e.classList.remove('h29'));b.remove()};pb.appendChild(b)}}}}
+let td29=0;{const _r=render;render=function(){const x=_r.apply(this,arguments);try{tidy29()}catch(e){}return x}}
+{const _f=ph27Fill;ph27Fill=function(){_f.apply(this,arguments);if(td29)return;td29=1;try{tidy29()}catch(e){}Promise.resolve().then(()=>{td29=0})}}
 /* ---------- background art ---------- */
 const ICONS={
  dumbbell:'<rect x="4" y="34" width="9" height="32" rx="3"/><rect x="13" y="24" width="12" height="52" rx="4"/><rect x="25" y="45" width="50" height="10" rx="3"/><path d="M33 45v10M38 45v10M62 45v10M67 45v10"/><rect x="75" y="24" width="12" height="52" rx="4"/><rect x="87" y="34" width="9" height="32" rx="3"/>',
