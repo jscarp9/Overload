@@ -1484,6 +1484,10 @@ html[data-mode=light] .ch29s{background:linear-gradient(180deg,rgba(255,255,255,
 .h29{display:none!important}
 .more29{display:block;margin:10px auto 0}
 .f29{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;margin-right:4px;vertical-align:1px}
+/* 0.29.1 nav bar pinned */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20}
+html.kb34 .dock{visibility:hidden;pointer-events:none}
+#dockpad34{flex:none}
 </style>
 </head>
 <body>
@@ -1608,8 +1612,8 @@ function plateSVG(color,state,opts={}){const id='p'+(pid++),c=PC[color]||PC.red,
 /* ---------- today ---------- */
 function counts(){const s=cur();let tot=0,dn=0;todayGroups().forEach(gr=>gr.forEach(e=>{tot+=Math.max(+e.sets||2,(s.ex[e.id]||[]).length);dn+=(s.ex[e.id]||[]).filter(x=>x&&x.d).length}));return[dn,tot]}
 
-const VERSION=BETA?'0.29 beta':'0.29';
-const NEWS=[['A cleaner Overload','Crew is now three tabs: Feed, Board and Chat. Trophies, records, titles, rivals, awards and crew settings moved into the Crew page behind the gear.'],['No more emojis','Reactions, badges, trophies and the rest of the app now use clean line icons. Emojis you type in chat and captions stay yours.'],['Tidier screens','Feed shows one card on top at most. Today and Stats have less on screen, with quests tucked into one card.']];
+const VERSION=BETA?'0.29.1 beta':'0.29.1';
+const NEWS=[['Nav bar fix','The bottom bar now stays pinned to the bottom of the screen. It hides while you type and comes back when the keyboard closes.']];
 const isDark=()=>document.documentElement.dataset.mode==='dark';
 function applyTheme(){const t=st.set.theme||'auto',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');const m=t==='auto'?(mq&&mq.matches?'dark':'light'):t;document.documentElement.dataset.mode=m;const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',m==='dark'?'#07080c':'#f7f5f1')}
 function todayGroups(){const p=pd(),sw=(cur().swap)||{};return p.groups.map(gr=>gr.map(e=>sw[e.id]||e))}
@@ -5034,6 +5038,20 @@ function tidy29(){const m=$('main');if(!m)return;
   const pb=find('PR board');if(pb&&!pb.dataset.t29){pb.dataset.t29='1';const rows=[...pb.querySelectorAll('.prow,.lrow,button.row,div.row')];const list=rows.length?rows:[...pb.children].slice(2);if(list.length>8){list.slice(8).forEach(e=>e.classList.add('h29'));const b=document.createElement('button');b.className='btn sm glass more29';b.textContent=`Show all ${list.length}`;b.onclick=()=>{pb.querySelectorAll('.h29').forEach(e=>e.classList.remove('h29'));b.remove()};pb.appendChild(b)}}}}
 let td29=0;{const _r=render;render=function(){const x=_r.apply(this,arguments);try{tidy29()}catch(e){}return x}}
 {const _f=ph27Fill;ph27Fill=function(){_f.apply(this,arguments);if(td29)return;td29=1;try{tidy29()}catch(e){}Promise.resolve().then(()=>{td29=0})}}
+/* ---------- 0.29.1: nav bar stays at the bottom ---------- */
+{const d=document.getElementById('dock');
+if(d){const pad=document.createElement('div');pad.id='dockpad34';pad.setAttribute('aria-hidden','true');d.parentNode.insertBefore(pad,d);
+const fit=()=>{if(!document.documentElement.classList.contains('kb34'))pad.style.height=d.offsetHeight+'px'};
+try{new ResizeObserver(fit).observe(d)}catch(e){setInterval(fit,1000)}fit();
+const typing=el=>el&&(el.isContentEditable||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|color|file)$/i.test(el.type)));
+const H=document.documentElement;
+const settle=()=>{H.classList.remove('kb34');d.style.transform='translateZ(1px)';requestAnimationFrame(()=>{d.style.transform='';window.scrollTo(window.scrollX,window.scrollY);fit()})};
+document.addEventListener('focusin',e=>{if(typing(e.target))H.classList.add('kb34')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))settle()},60));
+const vv=window.visualViewport;
+if(vv)vv.addEventListener('resize',()=>{if(vv.height>window.innerHeight*.85&&!typing(document.activeElement))settle()});
+window.addEventListener('orientationchange',()=>setTimeout(settle,300));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)settle()});}}
 /* ---------- background art ---------- */
 const ICONS={
  dumbbell:'<rect x="4" y="34" width="9" height="32" rx="3"/><rect x="13" y="24" width="12" height="52" rx="4"/><rect x="25" y="45" width="50" height="10" rx="3"/><path d="M33 45v10M38 45v10M62 45v10M67 45v10"/><rect x="75" y="24" width="12" height="52" rx="4"/><rect x="87" y="34" width="9" height="32" rx="3"/>',
