@@ -1488,6 +1488,18 @@ html[data-mode=light] .ch29s{background:linear-gradient(180deg,rgba(255,255,255,
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20}
 html.kb34 .dock{visibility:hidden;pointer-events:none}
 #dockpad34{flex:none}
+/* 0.29.2 steady picker */
+.pick .plist{height:310px;max-height:none;align-content:start;overscroll-behavior:contain}
+body:has(.pick) #dockpad34{min-height:55vh}
+/* 0.29.2 no zoom */
+html,body,button,a,label,input,textarea,select,[data-pick]{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 0.29.2 live reorder */
+.g24.sh36{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.r24.drag{z-index:8}
+.r24.land36{transition:transform .18s cubic-bezier(.2,.8,.2,1)!important}
+body.drag24 .lk24{opacity:0;transition:opacity .12s}
+.dl24{display:none!important}
 </style>
 </head>
 <body>
@@ -1612,8 +1624,8 @@ function plateSVG(color,state,opts={}){const id='p'+(pid++),c=PC[color]||PC.red,
 /* ---------- today ---------- */
 function counts(){const s=cur();let tot=0,dn=0;todayGroups().forEach(gr=>gr.forEach(e=>{tot+=Math.max(+e.sets||2,(s.ex[e.id]||[]).length);dn+=(s.ex[e.id]||[]).filter(x=>x&&x.d).length}));return[dn,tot]}
 
-const VERSION=BETA?'0.29.1 beta':'0.29.1';
-const NEWS=[['Nav bar fix','The bottom bar now stays pinned to the bottom of the screen. It hides while you type and comes back when the keyboard closes.']];
+const VERSION=BETA?'0.29.2 beta':'0.29.2';
+const NEWS=[['Smoother reordering','Drag the handle on any exercise in your plan and the others slide out of the way, so you can see exactly where it will land.'],['No more zooming','Double tapping or pinching no longer zooms the app in.'],['Steadier exercise search','Typing in Add exercise no longer makes the screen jump around. The search box moves up so the results sit above the keyboard.'],['Nav bar fix','The bottom bar stays pinned to the bottom of the screen and hides while you type.']];
 const isDark=()=>document.documentElement.dataset.mode==='dark';
 function applyTheme(){const t=st.set.theme||'auto',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');const m=t==='auto'?(mq&&mq.matches?'dark':'light'):t;document.documentElement.dataset.mode=m;const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',m==='dark'?'#07080c':'#f7f5f1')}
 function todayGroups(){const p=pd(),sw=(cur().swap)||{};return p.groups.map(gr=>gr.map(e=>sw[e.id]||e))}
@@ -5052,6 +5064,40 @@ const vv=window.visualViewport;
 if(vv)vv.addEventListener('resize',()=>{if(vv.height>window.innerHeight*.85&&!typing(document.activeElement))settle()});
 window.addEventListener('orientationchange',()=>setTimeout(settle,300));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)settle()});}}
+/* ---------- 0.29.2: steady exercise search while typing ---------- */
+{let t35=0;document.addEventListener('focusin',e=>{const el=e.target;if(!el||el.id!=='psearch')return;clearTimeout(t35);
+t35=setTimeout(()=>{const pk=el.closest('.pick');if(!pk||document.activeElement!==el)return;const top=pk.getBoundingClientRect().top;
+if(top<60||top>window.innerHeight*.3)window.scrollTo({top:window.scrollY+top-70,behavior:'smooth'})},320)})}
+/* ---------- 0.29.2: no zooming ---------- */
+{const vp=document.querySelector('meta[name=viewport]');if(vp)vp.setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+const stop=e=>{e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,stop,{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,[contenteditable]'))e.preventDefault()},{passive:false})}
+/* ---------- 0.29.2: live drag to reorder ---------- */
+startDrag24=function(c,e){const list=$('l24');if(!list)return;c.list=list;try{c.inn.setPointerCapture&&c.inn.setPointerCapture(e.pointerId)}catch(x){}
+ const sy=window.scrollY,els=[...list.querySelectorAll('.g24')];
+ c.els=els;c.G=els.map(el=>{const r=el.getBoundingClientRect();return {el,gi:+el.dataset.g24,top:r.top+sy,bot:r.bottom+sy,mid:r.top+sy+r.height/2}});
+ const [gi]=c.key.split('-').map(Number);c.gi=gi;c.single=(c.G.find(x=>x.gi===gi)||{el:{}}).el.querySelectorAll?c.G.find(x=>x.gi===gi).el.querySelectorAll('.r24').length===1:true;
+ const rr=c.row.getBoundingClientRect();c.rowTop=rr.top+sy;c.rowH=rr.height;const gp=list.querySelector('.gap24:not(.in)');c.step=rr.height+(gp?gp.getBoundingClientRect().height:10);
+ c.fy0=e.clientY+sy;c.cy=e.clientY;c.k=null;c.c=null;c.on=true;
+ c.row.classList.add('drag');document.body.classList.add('drag24');
+ els.forEach(el=>{if(!el.contains(c.row))el.classList.add('sh36')});
+ const loop=()=>{if(!c.on)return;const y=c.cy,H=window.innerHeight;let v=0;if(y<110)v=-Math.ceil((110-y)/9);else if(y>H-190)v=Math.ceil((y-(H-190))/9);
+  if(v){const b=window.scrollY;window.scrollBy(0,v);if(window.scrollY!==b)upd36(c)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+ upd36(c);try{haptic('tap')}catch(x){}};
+function upd36(c){const sy=window.scrollY,fy=c.cy+sy,off=fy-c.fy0;c.row.style.transform=`translateY(${off}px)`;
+ const center=c.rowTop+off+c.rowH/2;const others=c.G.filter(x=>!(c.single&&x.gi===c.gi));let n=0;others.forEach(x=>{if(x.mid<center)n++});
+ if(n===c.c)return;c.c=n;c.k=c.single?(n>=c.gi?n+1:n):n;
+ c.G.forEach(x=>{let t=0;if(c.single){if(x.gi>c.gi&&x.gi<=n)t=-c.step;else if(x.gi<c.gi&&x.gi>=n)t=c.step}else if(x.gi>=n&&!x.el.contains(c.row))t=c.step;x.el.style.transform=t?`translateY(${t}px)`:''});
+ try{haptic('tap')}catch(x){}}
+moveDrag24=function(c,e){c.cy=e.clientY;upd36(c)};
+endDrag24=function(c,ok){c.on=false;const done=()=>{document.body.classList.remove('drag24');(c.els||[]).forEach(el=>{el.classList.remove('sh36');el.style.transform=''});c.row.classList.remove('drag','land36');c.row.style.transform=''};
+ const G=c.G||[];const noop=!ok||c.k==null||(c.single&&(c.k===c.gi||c.k===c.gi+1));
+ if(noop){c.row.classList.add('land36');c.row.style.transform='';(c.els||[]).forEach(el=>el.style.transform='');setTimeout(done,200);return}
+ let tgt;if(c.single){const o=G.filter(x=>x.gi!==c.gi);tgt=c.c>=c.gi?(o[c.c-1]?o[c.c-1].bot-c.rowH:c.rowTop):(o[c.c]?o[c.c].top:c.rowTop)}
+ else tgt=G[c.c]?G[c.c].top:(G.length?G[G.length-1].bot+c.step-c.rowH:c.rowTop);
+ c.row.classList.add('land36');c.row.style.transform=`translateY(${tgt-c.rowTop}px)`;
+ const [gi,ei]=c.key.split('-').map(Number);setTimeout(()=>{const y=window.scrollY;done();move24(gi,ei,c.k);window.scrollTo(0,y);try{haptic('done')}catch(x){}},190)};
 /* ---------- background art ---------- */
 const ICONS={
  dumbbell:'<rect x="4" y="34" width="9" height="32" rx="3"/><rect x="13" y="24" width="12" height="52" rx="4"/><rect x="25" y="45" width="50" height="10" rx="3"/><path d="M33 45v10M38 45v10M62 45v10M67 45v10"/><rect x="75" y="24" width="12" height="52" rx="4"/><rect x="87" y="34" width="9" height="32" rx="3"/>',
