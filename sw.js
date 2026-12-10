@@ -1,6 +1,6 @@
 /* Overload offline helper. © 2026 Jake Scarpa. All rights reserved. */
 const BETA = /overload-beta/i.test(self.registration.scope);
-const CACHE = (BETA ? 'overload-beta' : 'overload') + '-v29';
+const CACHE = (BETA ? 'overload-beta' : 'overload') + '-v30';
 const DBN = BETA ? 'overload-beta' : 'overload';
 const SHELL = ['./', './index.html', './icon.png'];
 
@@ -14,6 +14,10 @@ self.addEventListener('activate', e => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      // pages left open on an older version reload into this one
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(list => Promise.all(list.map(c => (c.navigate ? c.navigate(c.url) : null)).map(p => p && p.catch(() => {}))))
+      .catch(() => {})
   );
 });
 

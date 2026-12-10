@@ -1500,6 +1500,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .r24.land36{transition:transform .18s cubic-bezier(.2,.8,.2,1)!important}
 body.drag24 .lk24{opacity:0;transition:opacity .12s}
 .dl24{display:none!important}
+.upd30{color:#f3cf5a!important}
+/* 0.31 custom exercises */
+.pl40{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:10px 4px 4px}
+.cx40{padding:6px 2px}
+.cxq40{font-size:16px;font-weight:700;margin:4px 2px 12px}
+.cxm40{display:flex;flex-wrap:wrap;gap:8px}
+.cxm40 button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.cxm40 button[aria-pressed=true]{background:var(--ink);color:var(--bg,#0b0c10)}
+.cx40 .sub{margin:12px 2px 10px}
+.cxa40{display:flex;gap:8px}
+.pick .plist:has(.cx40){height:auto;max-height:none;overflow:visible}
 </style>
 </head>
 <body>
@@ -1624,8 +1635,8 @@ function plateSVG(color,state,opts={}){const id='p'+(pid++),c=PC[color]||PC.red,
 /* ---------- today ---------- */
 function counts(){const s=cur();let tot=0,dn=0;todayGroups().forEach(gr=>gr.forEach(e=>{tot+=Math.max(+e.sets||2,(s.ex[e.id]||[]).length);dn+=(s.ex[e.id]||[]).filter(x=>x&&x.d).length}));return[dn,tot]}
 
-const VERSION=BETA?'0.30 beta':'0.30';
-const NEWS=[['Every workout hits the feed','Finish a workout and it goes straight to your crew feed. Your workouts from the last 2 months are in there too, at the day you did them.'],['Selfies and captions','Want to add a photo or caption? Tap Add a caption or selfie after you finish, or the card at the top of the feed.']];
+const VERSION=BETA?'0.31 beta':'0.31';
+const NEWS=[['Custom exercises stick','Add your own exercise once and it’s saved. Next time it shows up under Your exercises when you search, with your last weight and reps.'],['They light up the body map','Pick what a custom exercise works and it shows on your post workout body map.'],['Always up to date','Overload now picks up new versions on its own, even if you never close the app.']];
 const isDark=()=>document.documentElement.dataset.mode==='dark';
 function applyTheme(){const t=st.set.theme||'auto',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');const m=t==='auto'?(mq&&mq.matches?'dark':'light'):t;document.documentElement.dataset.mode=m;const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',m==='dark'?'#07080c':'#f7f5f1')}
 function todayGroups(){const p=pd(),sw=(cur().swap)||{};return p.groups.map(gr=>gr.map(e=>sw[e.id]||e))}
@@ -1690,7 +1701,7 @@ function plistHTML(q){const ql=q.trim().toLowerCase();const r=LIB.filter(x=>!ql|
  let h='';if(ql&&!LIB.some(x=>x[0].toLowerCase()===ql))h+=`<button data-pick="__custom">Add “${esc(q.trim())}”<span>Custom</span></button>`;
  return h+r.map(x=>`<button data-pick="${LIB.indexOf(x)}">${esc(x[0])}<span>${x[1]} · ${x[2]}–${x[3]}</span></button>`).join('')}
 function uniqueId(name){const base=slug(name),m=exMap();let id=base,n=2;while(m[id]&&m[id].name.toLowerCase()!==name.toLowerCase())id=base+'-'+(n++);return id}
-function addFromPicker(name,m,lo,hi){if(st.picker&&st.picker.ctx==='swap'){const [gi,ei]=st.picker.key.split('-').map(Number),orig=pd().groups[gi][ei],s=ensure();s.swap=s.swap||{};const ex=E(name,m,lo,hi,+orig.sets||2,slug(name));s.swap[orig.id]=ex;s.names[ex.id]=name;saveS();st.picker=null;st.menu=null;toast('Swapped to '+name+' for today');render();return}const dayI=st.picker.ctx==='today'?DAYS.indexOf(st.day):st.pday,d=st.plan.days[dayI];const ex=E(name,m,lo,hi,2,uniqueId(name));
+function addFromPicker(name,m,lo,hi){if(st.picker&&st.picker.ctx==='swap'){const [gi,ei]=st.picker.key.split('-').map(Number),orig=pd().groups[gi][ei],s=ensure();s.swap=s.swap||{};const ex=E(name,m,lo,hi,+orig.sets||2,force40||slug(name));s.swap[orig.id]=ex;s.names[ex.id]=name;saveS();st.picker=null;st.menu=null;toast('Swapped to '+name+' for today');render();return}const dayI=st.picker.ctx==='today'?DAYS.indexOf(st.day):st.pday,d=st.plan.days[dayI];const ex=E(name,m,lo,hi,2,uniqueId(name));
  if(st.picker.gi>=0&&d.groups[st.picker.gi])d.groups[st.picker.gi].push(ex);else d.groups.push([ex]);if(d.type==='off')d.type='other';saveP();toast(name+' added');st.picker=null;render()}
 /* ---------- progress ---------- */
 function allIds(){const ids=[];Object.keys(exMap()).forEach(id=>ids.push(id));Object.values(st.sessions).forEach(s=>Object.keys(s.ex||{}).forEach(id=>{if(!ids.includes(id))ids.push(id)}));return ids}
@@ -1835,7 +1846,7 @@ function saveRename(){const r=$('rename');if(!r)return;const v=r.value.trim();if
 main.addEventListener('focusout',e=>{if(e.target.id==='rename')setTimeout(saveRename,0)});
 main.addEventListener('keydown',e=>{if(e.target.id==='rename'&&e.key==='Enter'){e.preventDefault();e.target.blur();return}if(e.target.id==='psearch'&&e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();if(!q)return;const hit=LIB.find(x=>x[0].toLowerCase()===q.toLowerCase());if(hit)addFromPicker(...hit);else addFromPicker(q,'Other',8,12)}});
 main.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=st.plan&&st.plan.days[st.pday];
- if(await click33(b))return;if(await click31(b))return;if(await click29(b))return;if(await click28(b))return;if(await click27(b))return;if(await click25(b))return;if(await click24(b))return;if(await click23(b))return;if(await click22(b))return;if(await click21(b))return;if(await click20(b))return;if(await click18(b))return;if(await click17(b))return;if(await click16(b))return;if(await click15(b))return;if(await click14(b))return;if(await crewClick(b))return;
+ if(await click40(b))return;if(await click33(b))return;if(await click31(b))return;if(await click29(b))return;if(await click28(b))return;if(await click27(b))return;if(await click25(b))return;if(await click24(b))return;if(await click23(b))return;if(await click22(b))return;if(await click21(b))return;if(await click20(b))return;if(await click18(b))return;if(await click17(b))return;if(await click16(b))return;if(await click15(b))return;if(await click14(b))return;if(await crewClick(b))return;
  if(await acctClick(b))return;if(await click13(b))return;
  if(b.id==='openprof'){st.profile=true;render();window.scrollTo({top:0});return}
  if(b.id==='pclose2'){st.profile=false;render();return}
@@ -4925,7 +4936,7 @@ function monthBoard31(){const mo=curMo31(),me=myId(),ch=champ31();
   const mi=rows.findIndex(r=>r.m.id===me),mine=rows[mi];
   if(mine&&mi>0){const gap=rows[mi-1].z.mp-mine.z.mp+1;h+=`<div class="card gap31">${ic27('target')}<span><b>${gap.toLocaleString()} pts</b> to pass ${esc(rows[mi-1].m.name)} for ${mi===1?'the crown':ordinal31(mi)}. A workout with 30 sets is worth 40.</span></div>`}
   else if(mine&&mi===0&&rows[1]&&rows[1].z.mp){h+=`<div class="card gap31 lead31">👑<span>You lead by <b>${(mine.z.mp-rows[1].z.mp).toLocaleString()} pts</b>. ${esc(rows[1].m.name)} is next.</span></div>`}
-  h+=`<div class="card alist">${rows.map((r,i)=>{const m=r.m,z=r.z;return `<button class="arow${m.id===me?' me':''}" data-mem="${m.id}"><span class="apos">${i+1}</span>${avatar(m,34)}<span class="ainfo"><span><b>${esc(m.name)}</b>${ch&&ch.id===m.id?crown31(ch.mo):''}${m.ok?'<i class="vchk" title="Stats checked by the server">✓</i>':''}</span><span class="abar"><u style="width:${lead?Math.round(z.mp/lead*100):0}%"></u></span><span class="sub">${z.days} day${z.days===1?'':'s'} · ${z.sets} sets · ${z.prs} PR${z.prs===1?'':'s'}</span></span><b class="aval">${z.mp.toLocaleString()}</b></button>`}).join('')}</div>`}
+  h+=`<div class="card alist">${rows.map((r,i)=>{const m=r.m,z=r.z;return `<button class="arow${m.id===me?' me':''}" data-mem="${m.id}"><span class="apos">${i+1}</span>${avatar(m,34)}<span class="ainfo"><span><b>${esc(m.name)}</b>${ch&&ch.id===m.id?crown31(ch.mo):''}${m.ok?'<i class="vchk" title="Stats checked by the server">✓</i>':''}</span><span class="abar"><u style="width:${lead?Math.round(z.mp/lead*100):0}%"></u></span>${m.profile&&!m.profile.mo&&!m.profile.lmo?'<span class="sub upd30">Needs the app update to count</span>':`<span class="sub">${z.days} day${z.days===1?'':'s'} · ${z.sets} sets · ${z.prs} PR${z.prs===1?'':'s'}</span>`}</span><b class="aval">${m.profile&&!m.profile.mo&&!m.profile.lmo?'–':z.mp.toLocaleString()}</b></button>`}).join('')}</div>`}
  h+=`<details class="card how31"><summary><b>How points work</b><span class="chev">›</span></summary><div class="hw31"><div><b>+10</b><span>each day you train</span></div><div><b>+1</b><span>per set, up to 30 a day</span></div><div><b>+5</b><span>per PR, up to 3 a day</span></div><div><b>+15</b><span>each week with 2+ workouts</span></div></div><p class="sub">Only one workout a day adds the day bonus, so splitting sessions doesn’t help. Points reset on the 1st. Synced phones are checked by the server (✓).</p></details>`;
  return h}
 const ordinal31=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
@@ -5120,6 +5131,49 @@ async function sync30(){if(ap30busy||!crewOn()||!st.plan||!st.cs||!ap30init())re
 setTimeout(sync30,2500);setInterval(sync30,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(sync30,1200)});
 {const _sc=syncCrew;syncCrew=async function(){const r=await _sc.apply(this,arguments);setTimeout(sync30,400);return r}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#finish'))setTimeout(sync30,1500)},true);
+/* ---------- 0.30.1: keep every phone on the newest version ---------- */
+const SWV39=30;let upd39=0,rl39=false;
+{const _mp=myProfile;myProfile=function(){const p=_mp.apply(this,arguments);try{p.app=VERSION}catch(e){}return p}}
+function reload39(){if(rl39)return;rl39=true;const go=()=>{const a=document.activeElement;if(document.hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||st.sheet){setTimeout(go,3000);return}try{saveS()}catch(e){}location.reload()};go()}
+async function check39(force){if(!force&&Date.now()-upd39<4*60e3)return;upd39=Date.now();
+ try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)r.update().catch(()=>{})}catch(e){}
+ try{const t=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/-v(\d+)'/);if(m&&+m[1]>SWV39)reload39()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check39()});setInterval(()=>check39(true),10*60e3);setTimeout(()=>check39(true),15000);
+/* ---------- 0.31: custom exercises are saved and pick a muscle ---------- */
+const MUSC40=['Chest','Back','Shoulders','Side delts','Rear delts','Biceps','Triceps','Forearms','Traps','Quads','Glutes','Hamstrings','Calves','Abs','Lower back'];let force40=null;
+function builtIn40(){const s=new Set(LIB.map(x=>slug(x[0])));Object.keys(J).forEach(k=>s.add(k));return s}
+function cxSaved(){return Array.isArray(st.set.cx)?st.set.cx:(st.set.cx=[])}
+function cxList(){const lib=builtIn40(),out={};
+ cxSaved().forEach(c=>{out[c.id]=Object.assign({},c)});
+ Object.values(exMap()).forEach(e=>{if(!lib.has(e.id)&&!out[e.id])out[e.id]={id:e.id,name:e.name,m:e.m,lo:e.lo,hi:e.hi}});
+ Object.values(st.sessions||{}).forEach(s=>{const ids=new Set([...Object.keys(s.ex||{})]);Object.values(s.swap||{}).forEach(x=>x&&ids.add(x.id));ids.forEach(id=>{if(!lib.has(id)&&!out[id]&&((s.ex||{})[id]||[]).some(full))out[id]={id,name:exName(id),m:exMuscle(id),lo:8,hi:12}})});
+ return Object.values(out).filter(c=>c.name&&!c.hide).sort((a,b)=>a.name.localeCompare(b.name))}
+function cxSave(c){const L=cxSaved(),i=L.findIndex(x=>x.id===c.id);const v={id:c.id,name:c.name,m:c.m||'Other',lo:+c.lo||8,hi:+c.hi||12,ts:Date.now()};if(i>=0)L[i]=Object.assign(L[i],v);else L.push(v);
+ if(st.plan)st.plan.days.forEach(d=>d.groups.forEach(g=>g.forEach(e=>{if(e.id===c.id&&(!e.m||e.m==='Other'||c.mset))e.m=v.m})));saveSet();try{saveP()}catch(e){}return v}
+function cxNewId(name){const lib=builtIn40(),base=slug(name)||'custom';const taken=id=>lib.has(id)||cxList().some(c=>c.id===id&&c.name.toLowerCase()!==name.toLowerCase());let id=base,n=2;while(taken(id))id=base+'-'+(n++);return id}
+{const _em=exMuscle;exMuscle=function(id){const r=_em(id);if(r&&r!=='Other')return r;const c=(st.set.cx||[]).find(c=>c.id===id);return c&&c.m?c.m:r}}
+{const _en=exName;exName=function(id){const r=_en(id);if(r!==id)return r;const c=(st.set.cx||[]).find(c=>c.id===id);return c?c.name:r}}
+{const _u=uniqueId;uniqueId=function(n){return force40||_u(n)}}
+function addCx(c){const v=cxSave(c);force40=v.id;try{addFromPicker(v.name,v.m,v.lo,v.hi)}finally{force40=null}st.cx40=null}
+function step40(){const c=st.cx40;return `<div class="cx40"><div class="cxq40">What does <b>${esc(c.name)}</b> work?</div><div class="cxm40">${MUSC40.map(m=>`<button data-cx40m="${esc(m)}"${c.m===m?' aria-pressed="true"':''}>${esc(m)}</button>`).join('')}</div><p class="sub">This lights up the body map after your workout. It’s saved, so next time just search for it.</p><div class="cxa40"><button class="btn sm" data-cx40back="1">Back</button><button class="btn sm" data-cx40skip="1">Skip</button></div></div>`}
+{const _pl=plistHTML;plistHTML=function(q){if(st.cx40)return step40();const ql=(q||'').trim().toLowerCase();let h=_pl(q);
+ const all=cxList(),mine=all.filter(c=>!ql||c.name.toLowerCase().includes(ql)||(c.m||'').toLowerCase().includes(ql)).slice(0,ql?20:12);
+ if(ql&&all.some(c=>c.name.toLowerCase()===ql))h=h.replace(/<button data-pick="__custom">[\s\S]*?<\/button>/,'');
+ if(!mine.length)return h;
+ const mh=`<div class="pl40">Your exercises</div>`+mine.map(c=>`<button data-cx40="${esc(c.id)}">${esc(c.name)}<span>${c.m&&c.m!=='Other'?esc(c.m):'Pick a muscle'} · ${c.lo||8}–${c.hi||12}</span></button>`).join('')+(ql?'':`<div class="pl40">All exercises</div>`);
+ const m=h.match(/^<button data-pick="__custom">[\s\S]*?<\/button>/);return m?m[0]+mh+h.slice(m[0].length):mh+h}}
+function relist40(){const pl=$('plist');if(pl){pl.innerHTML=plistHTML(($('psearch')||{}).value||'')}}
+function startCx40(name){const q=name.trim();if(!q)return;const hit=cxList().find(c=>c.name.toLowerCase()===q.toLowerCase());if(hit){if(!hit.m||hit.m==='Other'){st.cx40={id:hit.id,name:hit.name,m:null,lo:hit.lo,hi:hit.hi};relist40()}else addCx(hit);return}st.cx40={name:q,m:null};relist40()}
+async function click40(b){const d=b.dataset;
+ if(d.pick==='__custom'){startCx40(($('psearch')||{}).value||'');return true}
+ if(d.cx40!==undefined){const c=cxList().find(x=>x.id===d.cx40);if(!c)return true;if(!c.m||c.m==='Other'){st.cx40={id:c.id,name:c.name,m:null,lo:c.lo,hi:c.hi};relist40()}else addCx(c);return true}
+ if(d.cx40m!==undefined&&st.cx40){const c=st.cx40;addCx({id:c.id||cxNewId(c.name),name:c.name,m:d.cx40m,lo:c.lo,hi:c.hi,mset:1});try{haptic('tap')}catch(e){}return true}
+ if(d.cx40skip!==undefined&&st.cx40){const c=st.cx40;addCx({id:c.id||cxNewId(c.name),name:c.name,m:'Other',lo:c.lo,hi:c.hi});return true}
+ if(d.cx40back!==undefined){st.cx40=null;relist40();return true}
+ if(b.id==='pclose')st.cx40=null;
+ return false}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='psearch'&&st.cx40)st.cx40=null},true);
+document.addEventListener('keydown',e=>{if(!e.target||e.target.id!=='psearch'||e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;if(LIB.find(x=>x[0].toLowerCase()===q.toLowerCase()))return;e.preventDefault();e.stopImmediatePropagation();startCx40(q)},true);
 /* ---------- background art ---------- */
 const ICONS={
  dumbbell:'<rect x="4" y="34" width="9" height="32" rx="3"/><rect x="13" y="24" width="12" height="52" rx="4"/><rect x="25" y="45" width="50" height="10" rx="3"/><path d="M33 45v10M38 45v10M62 45v10M67 45v10"/><rect x="75" y="24" width="12" height="52" rx="4"/><rect x="87" y="34" width="9" height="32" rx="3"/>',
