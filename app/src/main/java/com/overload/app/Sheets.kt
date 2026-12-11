@@ -61,6 +61,8 @@ sealed class Sheet {
     object PhotoLibrary : Sheet()                                // Profile -> Progress photos
     // ---- 0.27 ----
     object ProfileSettings : Sheet()                             // gear on the Profile: edit, bodyweight, show/hide, more
+    // ---- 0.28 ----
+    data class MonthReveal(val mo: String) : Sheet()             // monthly showdown final podium
 }
 
 /** Full-screen rank-up moment. */

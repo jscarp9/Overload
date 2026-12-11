@@ -119,6 +119,8 @@ data class Settings(
     val hide28: Map<String, Boolean> = emptyMap(),        // Profile sections hidden from "Show on your profile"
     // ---- 0.27.1: per-exercise override for timed (cardio/hold) logging. 1 = time, 0 = reps, absent = auto ----
     val tm29: Map<String, Int> = emptyMap(),
+    // ---- 0.28: monthly showdown. recapSeen now holds "code:month"; mrevSeen28 is the month-end reveal already shown ----
+    val mrevSeen28: String? = null,
     // ---- cloud sync ----
     val acct: Acct? = null, val schema: Int = 0
 )

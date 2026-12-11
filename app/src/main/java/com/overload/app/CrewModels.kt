@@ -70,8 +70,19 @@ data class CrewInfo(
     val shame: Shame? = null, val shameVotes: ShameVotes? = null,
     // 0.18-0.19
     val reports: List<CrewReport> = emptyList(),
-    val holU: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()   // holidays the crew unlocked (3 lifters)
+    val holU: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),  // holidays the crew unlocked (3 lifters)
+    // 0.28: monthly showdown
+    val champ: ChampRef? = null,
+    val months: Map<String, MonthFinal> = emptyMap()
 )
+
+/** The current champion (top of last month's board), crowned for the whole following month. */
+@Serializable data class ChampRef(val id: String = "", val mo: String = "")
+/** A finished month's final top 3 (and how many lifters scored), as the server settles it. */
+@Serializable data class MonthFinal(val top: List<MonthTop> = emptyList(), val n: Int = 0)
+@Serializable data class MonthTop(val id: String = "", val name: String = "", val mp: Int = 0, val days: Int = 0, val prs: Int = 0)
+/** One member's monthly showdown points: +10/day trained, +1/set (30 max), +5/PR (3 max), +15/active week. */
+@Serializable data class MonthStat(val mo: String = "", val days: Int = 0, val sets: Int = 0, val prs: Int = 0, val aw: Int = 0, val mp: Int = 0)
 
 @Serializable data class CrewChallenge(val type: String = "sets", val target: Double = 0.0, val wk: String = "", val title: String = "")
 
@@ -97,7 +108,9 @@ data class MemberProfile(
     val av: Av? = null, val pacc: String = "", val rim: String = "", val tpins: List<String> = emptyList(),
     val flex: List<FlexStat> = emptyList(), val prtl: List<PrPt> = emptyList(), val best: PrPt? = null,
     val plates: List<String> = emptyList(), val fav: String = "", val founder: Boolean = false, val og: Int = 0,
-    val cofounder: Boolean = false
+    val cofounder: Boolean = false,
+    // 0.28: this month's and last month's showdown points
+    val mo: MonthStat? = null, val lmo: MonthStat? = null
 )
 @Serializable data class FlexStat(val k: String = "", val l: String = "", val v: String = "")
 @Serializable data class PrPt(val n: String = "", val w: Double = 0.0, val r: Int = 0, val d: String = "", val v: Double = 0.0)
@@ -126,7 +139,8 @@ data class PostData(
     val name: String = "", val boss: String = "",  // trophy and boss posts
     val dmg: Map<String, Double> = emptyMap(),
     val rows: List<GroupRow> = emptyList(),        // lifted-together posts
-    val coach: String = ""                         // 0.26: Coach's recap for this workout, rides along on the post
+    val coach: String = "",                        // 0.26: Coach's recap for this workout, rides along on the post
+    val mo: String = ""                            // 0.28: which month a "month" result post is for
 )
 @Serializable data class GroupRow(val id: String = "", val sets: Int = 0, val vol: Double = 0.0, val prs: Int = 0)
 

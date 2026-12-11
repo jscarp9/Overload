@@ -38,9 +38,10 @@ fun CrewScreen(vm: OverloadViewModel, c: Ctx, u: UiState) {
     when (sub) {
         "chat" -> ChatTab(vm, c, s)
         "feed" -> {
+            LaunchedEffect(Unit) { vm.monthRevealCheck() }
             RaidCard(vm, s)
             LiveStrip(vm)
-            Recap(vm, s, c)
+            MonthlyRecap(vm, s, c)
             vm.crew.lastFinished()?.let { lf -> if (!lf.posted) CardButton("📸", "Post your ${c.plan.getOrNull(DAYS.indexOf(lf.day))?.name ?: "workout"}", "Add a selfie and share it with the crew") { vm.openSheet(Sheet.PostWorkout(sid(lf.date, lf.day))) } }
             if (s.posts.isEmpty()) OvCard { Sub("No posts yet. Finish a workout and tap Post to crew, or share the code ${s.crew.code} so friends can join.") }
             // 0.17: all "joined the crew" posts collapse into one line
@@ -117,25 +118,6 @@ private fun LiveStrip(vm: OverloadViewModel) {
     }
 }
 
-@Composable
-private fun Recap(vm: OverloadViewModel, s: CrewState, c: Ctx) {
-    val dw = LocalDate.now().dayOfWeek.value; if (dw !in 1..3 || c.st.recapSeen == vm.crew.curWk()) return
-    val mem = s.members.filter { it.profile != null }; if (mem.size < 2) return
-    fun pts(w: WeekStat?) = if (w == null) 0 else w.days * 40 + w.sets * 3 + w.prs * 20
-    val pwk = iso(weekStart(today()).minusDays(14)); val lwk = weekStart(today()).minusDays(7)
-    val l = mem.map { m -> val p = m.profile!!; val lw = vm.crew.lastOf(p); val pv = p.prev?.takeIf { it.wk == pwk }
-        Triple(m, pts(lw), pts(lw) - pts(pv)) to (lw?.let { vm.crew.mine(it.vol, p.unit) } ?: 0.0) }
-    val mvp = l.maxByOrNull { it.first.second }!!.first.first; val imp = l.maxByOrNull { it.first.third }!!.first; val tot = l.sumOf { it.second }
-    val t0 = lwk.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(); val t1 = t0 + 7 * 86_400_000L
-    val tp = s.posts.filter { it.ts in t0 until t1 && it.type == "workout" }.map { it to it.reacts.values.sumOf { a -> a.size } }.maxByOrNull { it.second }
-    OvCard {
-        Row(verticalAlignment = Alignment.CenterVertically) { OvText("📊 Last week in ${s.crew.name}", 15, FontWeight.Bold, modifier = Modifier.weight(1f)); OvText("✕", 16, color = ov.mute, modifier = Modifier.clickable { vm.setSettings { it.copy(recapSeen = vm.crew.curWk()) } }.padding(6.dp)) }
-        listOf("🏆 MVP" to mvp.name, "📈 Most improved" to (if (imp.third > 0) imp.first.name else "—"), "🏗️ Crew volume" to "${kfmt(tot)} ${c.unit}",
-            "⭐ Top post" to (tp?.takeIf { it.second > 0 }?.let { "${vm.crew.member(it.first.by)?.name ?: "?"} · ${it.second} reacts" } ?: "—")).chunked(2).forEach { row ->
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (k, v) -> Column(Modifier.weight(1f).background(ov.soft, RoundedCornerShape(14.dp)).padding(10.dp)) { Sub(k); OvText(v, 15, FontWeight.Bold) } } }
-        }
-    }
-}
 
 // ---------- posts ----------
 @Composable
@@ -149,6 +131,7 @@ fun PostBody(c: Ctx, p: Post, preview: Boolean, hideCard: Boolean = false) {
         "raid" -> Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(hex("#8b5cf6", .15f), RoundedCornerShape(16.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             BossView(d.boss, Modifier.size(56.dp)); Spacer(Modifier.width(10.dp)); Column { Sub("Boss defeated"); OvText(d.name.ifEmpty { "Boss" }, 17, FontWeight.Black); Sub("${d.dmg.size} lifters took it down") } }
         "group" -> GroupPostBodyFor(c, p)
+        "month" -> MonthPostBodyFor(p)
         "rank" -> Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(Color(RANKS[d.rank.coerceIn(0, 7)].light).copy(.25f), RoundedCornerShape(16.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Emblem(d.rank.coerceIn(0, 7), Modifier.size(48.dp)); Spacer(Modifier.width(10.dp)); Column { Sub("Ranked up to"); OvText(d.rname.ifEmpty { RANKS[d.rank.coerceIn(0, 7)].name }, 18, FontWeight.Black) } }
         else -> {
@@ -185,7 +168,9 @@ private fun PostHead(vm: OverloadViewModel, p: Post, preview: Boolean, menu: (()
         Box(Modifier.clickable { if (m != null) vm.openSheet(Sheet.ProfilePage(p.by)) }) { MemberAvatar(vm, p.by, m?.name ?: "Former member") }; Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                NameText(m?.name ?: vm.crew.member2(p.by)?.name ?: "Former member", pr?.nameFx ?: "", 15, founder = pr?.founder == true, shame = vm.crew.shamed(p.by)); Spacer(Modifier.width(6.dp))
+                NameText(m?.name ?: vm.crew.member2(p.by)?.name ?: "Former member", pr?.nameFx ?: "", 15, founder = pr?.founder == true, shame = vm.crew.shamed(p.by))
+                vm.crew.champion()?.takeIf { it.id == p.by }?.let { CrownBadge(it.mo) }
+                Spacer(Modifier.width(6.dp))
                 if (pr != null) { Emblem(pr.rank.coerceIn(0, 7), Modifier.size(18.dp)); OvText(" ${pr.rname}", 12, FontWeight.Bold, ov.mute) }
                 if (pr?.tag?.isNotEmpty() == true) { Spacer(Modifier.width(6.dp)); Chip(pr.tag, Color(0xFF14161C), Color.White) }
             }
@@ -232,14 +217,18 @@ private fun PostCard(vm: OverloadViewModel, c: Ctx, p: Post, u: UiState) {
 
 @Composable
 private fun GroupPostBodyFor(c: Ctx, p: Post) { val vm: OverloadViewModel = androidx.lifecycle.viewmodel.compose.viewModel(); GroupPostBody(vm, p) }
+@Composable
+private fun MonthPostBodyFor(p: Post) { val vm: OverloadViewModel = androidx.lifecycle.viewmodel.compose.viewModel(); MonthPostBody(vm, p) }
 
 // ---------- arena ----------
 @Composable
 private fun Arena(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState) {
-    val mode = u.sub["arena"] ?: "all"; val me = vm.myId()
+    val mode = (u.sub["arena"] ?: "all").let { if (it == "week") "all" else it }
+    if (mode == "month") { MonthBoard(vm, c, s, u); return }
+    val me = vm.myId()
     val order = vm.crew.arenaOrder(mode).filter { it.profile != null }; val t = vm.crew.titleHolders(); val snap = c.st.arenaSnap?.pos ?: emptyMap()
     if (order.isEmpty()) { OvCard { Sub("Rankings show up once crew members open the app.") }; return }
-    fun value(m: Member) = if (mode == "week") "${vm.crew.weekPts(m.profile)} pts" else "${m.profile!!.power.roundToInt()}"
+    fun value(m: Member) = "${m.profile!!.power.roundToInt()}"
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         listOf(1 to 2, 0 to 1, 2 to 3).forEach { (idx, place) -> val m = order.getOrNull(idx)
             if (m == null) Spacer(Modifier.weight(1f)) else {
@@ -261,7 +250,7 @@ private fun Arena(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState) {
                 OvText("${i + 1}", 15, FontWeight.Black, ov.mute, Modifier.width(24.dp)); MemberAvatar(vm, m.id, m.name, 34); Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OvText(m.name, 15, FontWeight.Bold); if (m.ok) OvText(" ✓", 12, FontWeight.Black, Green)
+                        OvText(m.name, 15, FontWeight.Bold); if (vm.crew.champion()?.id == m.id) CrownBadge(vm.crew.champion()!!.mo); if (m.ok) OvText(" ✓", 12, FontWeight.Black, Green)
                         if (mv > 0) OvText(" ▲$mv", 12, FontWeight.Bold, Green) else if (mv < 0) OvText(" ▼${-mv}", 12, FontWeight.Bold, Red)
                         tk.firstOrNull()?.let { Spacer(Modifier.width(4.dp)); Chip("${it.icon} ${it.name}") }; if (tk.size > 1) Chip("+${tk.size - 1}")
                     }
@@ -352,7 +341,7 @@ fun PostSheet(vm: OverloadViewModel, c: Ctx, key: String) {
                 busy = true
                 val photo = img
                 if (photo != null) vm.photo.upload(photo) { ref ->
-                    if (ref == null) { busy = false; vm.toast("Could not upload the photo. Check your connection") }
+                    if (ref == null) busy = false
                     else vm.crew.postWorkout(key, cap, ref) { busy = false }
                 } else vm.crew.postWorkout(key, cap, null) { busy = false }
             }

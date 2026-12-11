@@ -320,10 +320,10 @@ class AiService(private val vm: OverloadViewModel) {
         }
     }
 
-    // ============================ WEEKLY AI CREW RECAP (0.25) ============================
+    // ============================ MONTHLY AI CREW RECAP (0.25, monthly since 0.28) ============================
     private fun hypeCheck() {
         val s = vm.crewState.value ?: return; if (!on || store.value.rest) return
-        val key = s.crew.code + iso(weekStart(today())); if (store.value.hype == key) return
+        val key = s.crew.code + iso(today()).take(7); if (store.value.hype == key) return
         scope.launch { val r = vm.crew.call("aihype", buildJsonObject { put("today", iso(today())) })
             if (r["ok"] != null || r["done"] != null) set { it.copy(hype = key) } }
     }

@@ -51,6 +51,24 @@ private fun JsonObjectBuilder.weekStat(c: Ctx, wd: List<LocalDate>) {
 }
 
 /**
+ * 0.28: one month's showdown points. +10 per day trained, +1 per set (30 max a day), +5 per PR
+ * (3 max a day), +15 per week with 2+ workouts. Same math the server uses, for phones that aren't
+ * synced yet (a synced phone's numbers are checked by the server, shown with a ✓).
+ */
+fun Ctx.monthStat(mo: String): MonthStat {
+    val dayAgg = HashMap<String, Pair<Int, Int>>()
+    rs.forEach { s -> val sets = sSets(s); if (sets <= 0) return@forEach
+        val cur = dayAgg[s.date] ?: (0 to 0); dayAgg[s.date] = (cur.first + sets) to (cur.second + stats(s).prs.size) }
+    val days = dayAgg.keys.filter { it.take(7) == mo }
+    var sets = 0; var prs = 0; var mp = 0
+    days.forEach { d -> val (ds, dp) = dayAgg.getValue(d); sets += ds; prs += dp; mp += 10 + minOf(30, ds) + 5 * minOf(3, dp) }
+    val wk = HashMap<String, MutableSet<String>>()
+    dayAgg.keys.forEach { d -> wk.getOrPut(iso(weekStart(toD(d)))) { mutableSetOf() }.add(d) }
+    val aw = wk.entries.count { (k, v) -> k.take(7) == mo && v.size >= 2 }
+    return MonthStat(mo, days.size, sets, prs, aw, mp + 15 * aw)
+}
+
+/**
  * Crew: talks to the same server as the web app, so Android and web friends share one crew.
  * Identity is a random id + key kept in settings (crewMe), just like the web app.
  */
@@ -277,6 +295,9 @@ class CrewService(private val vm: OverloadViewModel) {
             putJsonObject("week") { weekStat(c, wd) }
             putJsonObject("last") { weekStat(c, weekDates(wd[0].minusDays(7))) }
             putJsonObject("prev") { weekStat(c, weekDates(wd[0].minusDays(14))) }
+            // 0.28: this month's and last month's showdown points
+            put("mo", vm.jsonCodec.encodeToJsonElement(c.monthStat(monthKey())))
+            put("lmo", vm.jsonCodec.encodeToJsonElement(c.monthStat(prevMonthKey())))
             vm.data.value.plan?.let { p -> put("plan", buildJsonObject { put("days", vm.jsonCodec.encodeToJsonElement(p)) }) }
             putJsonArray("days") { c.rs.map { it.date }.distinct().takeLast(21).forEach { add(it) } }
             putJsonObject("lifts") { top.forEach { (n, v) -> putJsonObject(n) { put("e", jsRound(v.first)); put("w", v.second); put("r", v.third) } } }
@@ -322,6 +343,15 @@ class CrewService(private val vm: OverloadViewModel) {
     fun wkOf(p: MemberProfile?): WeekStat = p?.week?.takeIf { it.wk == curWk() } ?: WeekStat()
     fun lastOf(p: MemberProfile?): WeekStat? = p?.week?.takeIf { it.wk == lastWk() } ?: p?.last?.takeIf { it.wk == lastWk() }
     fun weekPts(p: MemberProfile?): Int { val w = wkOf(p); return w.days * 40 + w.sets * 3 + w.prs * 20 }
+    // ---------- 0.28: monthly showdown ----------
+    fun moOf(p: MemberProfile?, mo: String): MonthStat? = p?.mo?.takeIf { it.mo == mo } ?: p?.lmo?.takeIf { it.mo == mo }
+    fun moPts(p: MemberProfile?): Int = moOf(p, monthKey())?.mp ?: 0
+    fun champion(): ChampRef? = cs?.crew?.champ
+    /** The most recently settled month, if it's already in the past (so this month's board doesn't look "final" early). */
+    fun lastMonthFinal(): Pair<String, MonthFinal>? {
+        val months = cs?.crew?.months ?: return null; val k = months.keys.sorted().lastOrNull() ?: return null
+        return if (k < monthKey()) k to months.getValue(k) else null
+    }
     private val unit get() = st.unit
     fun mine(v: Double, u: String?) = toMine(v, u, unit)
 
@@ -358,7 +388,7 @@ class CrewService(private val vm: OverloadViewModel) {
     }
     fun arenaOrder(mode: String): List<Member> {
         val mem = cs?.members ?: return emptyList()
-        return mem.sortedByDescending { m -> m.profile?.let { if (mode == "week") weekPts(it).toDouble() else it.power } ?: -1.0 }
+        return mem.sortedByDescending { m -> m.profile?.let { if (mode == "month") moPts(it).toDouble() else it.power } ?: -1.0 }
     }
     fun lastFinished(): Session? {
         val since = iso(today().minusDays(2))
@@ -370,6 +400,7 @@ class CrewService(private val vm: OverloadViewModel) {
         Triple("improved", "Most Improved", "📈"), Triple("post", "Post of the Month", "⭐"))
     fun monthKey(d: LocalDate = today()) = "${d.year}-${d.monthValue.toString().padStart(2, '0')}"
     fun prevMonthKey() = monthKey(today().withDayOfMonth(1).minusMonths(1))
+    fun prevMonthKey(k: String) = monthKey(toD("$k-01").minusMonths(1))
     fun monthName(k: String) = MON[k.substring(5).toInt() - 1]
     fun awardWinners(mo: String): Map<String, String> {
         val v = cs?.votes?.get(mo) ?: return emptyMap(); val out = HashMap<String, String>()

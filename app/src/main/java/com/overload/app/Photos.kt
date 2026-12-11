@@ -82,7 +82,7 @@ class PhotoService(private val vm: OverloadViewModel) {
         }
     }
 
-    /** Centre-crops to 4:5 portrait and shrinks under ~180 KB, the way it shows in the feed. */
+    /** Centre-crops to 4:5 portrait and shrinks under ~180 KB (never over ~290 KB), the way it shows in the feed. */
     fun shrink(bmp0: Bitmap): ByteArray {
         val w0 = bmp0.width; val h0 = bmp0.height
         var sw = w0; var sh = h0
@@ -90,29 +90,40 @@ class PhotoService(private val vm: OverloadViewModel) {
         sw = sw.coerceIn(1, w0); sh = sh.coerceIn(1, h0)
         val sx = ((w0 - sw) / 2).coerceIn(0, w0 - sw); val sy = ((h0 - sh) / 2).coerceIn(0, h0 - sh)
         val cropped = Bitmap.createBitmap(bmp0, sx, sy, sw, sh)
-        var w = minOf(864, cropped.width); var q = 80; var bytes: ByteArray; var tries = 0
+        var w = minOf(864, cropped.width); var q = 78; var bytes: ByteArray; var tries = 0
         while (true) {
             val h = (w / 0.8f).roundToInt()
             val scaled = if (w == cropped.width) cropped else Bitmap.createScaledBitmap(cropped, w, h, true)
             val out = ByteArrayOutputStream(); scaled.compress(Bitmap.CompressFormat.JPEG, q, out); bytes = out.toByteArray()
-            if (bytes.size <= 180_000 || tries >= 7) break
-            tries++; if (q > 55) q -= 10 else w = (w * 0.8f).roundToInt()
+            if (bytes.size <= 180_000 || tries >= 12) break
+            tries++; if (q > 56) q -= 8 else w = (w * 0.85f).roundToInt()
         }
         return bytes
     }
+    /** EXIF-rotates to match how the photo actually looks, so sideways camera shots come out upright. */
+    private fun exifRotation(cr: android.content.ContentResolver, u: Uri): Int = runCatching {
+        val o = cr.openInputStream(u)!!.use { android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL) }
+        when (o) { android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90; android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180; android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270; else -> 0 }
+    }.getOrDefault(0)
     fun shrinkUri(u: Uri): ByteArray? = runCatching {
         val cr = vm.appContext.contentResolver
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(u)!!.use { BitmapFactory.decodeStream(it, null, o) }
         var sample = 1; while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= 1600) sample *= 2
-        val raw = cr.openInputStream(u)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }!!
-        shrink(raw)
+        var raw = cr.openInputStream(u)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }!!
+        val deg = exifRotation(cr, u)
+        if (deg != 0) raw = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, android.graphics.Matrix().apply { postRotate(deg.toFloat()) }, true)
+        shrink(raw).takeIf { it.size <= 290_000 }
     }.getOrNull()
 
     fun upload(bytes: ByteArray, done: (PhotoRef?) -> Unit) = scope.launch {
         val r = vm.crew.call("photo/up", buildJsonObject { put("img", Base64.encodeToString(bytes, Base64.NO_WRAP)) })
         val pid = r["pid"]?.jsonPrimitive?.contentOrNull
-        if (pid == null) { done(null); return@launch }
+        if (pid == null) {
+            val e = r.err ?: ""
+            vm.toast(if (e.contains("too", ignoreCase = true)) "That photo is too large. Try another one" else "Could not upload the photo. Check your connection")
+            done(null); return@launch
+        }
         val exp = r["exp"]?.jsonPrimitive?.longOrNull ?: (System.currentTimeMillis() + 183L * 86_400_000L)
         withContext(Dispatchers.IO) { putLocal(pid, bytes) }
         cache.update { it + (pid to bytes) }

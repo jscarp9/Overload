@@ -58,6 +58,8 @@ fun ProfileTab(vm: OverloadViewModel, c: Ctx) {
             Shelf(c.shelfItems(), { vm.openSheet(Sheet.BadgeInfo(it)) }, { vm.openSheet(Sheet.PinPick) })
         }
     }
+    // 0.28: your crown stays up all the month after you win the showdown
+    c.cs?.let { ChampionBanner(vm, it, c.myId ?: "") }
     // 0.27: the Profile shows your progress. Customizing moved to Profile settings (the gear above).
     val hidden = c.st.hide28
     fun shown(k: String) = hidden[k] != true
@@ -173,6 +175,7 @@ fun ProfilePageSheet(vm: OverloadViewModel, c: Ctx, id: String) {
         pbanner = c.look("pbanner"), nameFx = c.look("nameFx"), plates = FIN.keys.filter { FIN[it]!!.cat != "finish" && c.finOwned(it) }.take(40)) else m0?.profile ?: MemberProfile()
     val acc = if (p.pacc.isNotEmpty()) hex(p.pacc) else Red
     val pb = p.pbanner.takeIf { it.isNotEmpty() && it != "none" }?.let { OLDF20[it] ?: it } ?: if (p.founder) "feclipse" else if (p.cofounder) "cofounder" else "forge"
+    cs?.let { ChampionBanner(vm, it, if (self) me ?: "" else id) }
     Box(Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(18.dp))) { Scene(pb, Modifier.matchParentSize(), 8, "pp$id")
         OvButton("Done", { vm.closeSheet() }, Modifier.align(Alignment.TopEnd).padding(8.dp), small = true, bg = Color.White.copy(.85f), fg = Color(0xFF14161C)) }
     Row(Modifier.fillMaxWidth().offset(y = (-26).dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.Bottom) {

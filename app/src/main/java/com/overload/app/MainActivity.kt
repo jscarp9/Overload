@@ -146,8 +146,7 @@ private fun TopBar(vm: OverloadViewModel, d: AppData, c: Ctx, u: UiState) {
 @Composable
 private fun NavBar(vm: OverloadViewModel, u: UiState) {
     val items = listOf("log" to ("🏋️" to "Today"), "crew" to ("🏟️" to "Crew"), "me" to ("🪪" to "Profile"), "stats" to ("📊" to "Stats"), "plan" to ("☰" to "Plan"))
-    val dw = java.time.LocalDate.now().dayOfWeek.value
-    val dot = vm.crew.on && (vm.crew.bellUnread() > 0 || vm.chat.unread() > 0 || (vm.crewState.value != null && dw in 1..3 && vm.data.value.settings.recapSeen != vm.crew.curWk()))
+    val dot = vm.crew.on && (vm.crew.bellUnread() > 0 || vm.chat.unread() > 0 || vm.monthlyRecapDue())
     Row(Modifier.fillMaxWidth().background(ov.card.copy(alpha = .92f), RoundedCornerShape(24.dp)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (k, v) ->
             val sel = !u.settings && (u.tab == k || (k == "me" && u.profile))
@@ -265,5 +264,6 @@ private fun ColumnScope.SheetBody(vm: OverloadViewModel, c: Ctx, u: UiState, sh:
         is Sheet.PhotoView -> PhotoViewSheet(vm, sh.post, sh.pid)
         Sheet.PhotoLibrary -> PhotoLibrarySheet(vm)
         Sheet.ProfileSettings -> ProfileSettingsSheet(vm, c)
+        is Sheet.MonthReveal -> MonthRevealSheet(vm, sh.mo)
     }
 }

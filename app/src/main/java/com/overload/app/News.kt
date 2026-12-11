@@ -17,8 +17,11 @@ val VERSION: String = BuildConfig.VERSION_NAME
  * seenNews doesn't match. It's separate from VERSION because every push makes a new release, and
  * the sheet shouldn't pop up for releases with nothing new to say.
  */
-const val NEWS_ID = 6
+const val NEWS_ID = 7
 val NEWS = listOf(
+    "The monthly showdown" to "Crew rankings are now monthly. Earn points for every day you train, your sets, PRs and active weeks. Arena → Month shows the board and how many days are left.",
+    "Win the month" to "The top lifter on the last day gets a crown and the Champion title for the whole next month, plus a gold cup. 2nd and 3rd get silver and bronze cups.",
+    "Month-end reveal" to "On the 1st your crew sees the final podium. The weekly recap is now a monthly recap.",
     "Log time instead of reps" to "Stair master, treadmill, planks and other timed moves now log time. It switches on by itself for cardio and holds, or tap ⋯ on any exercise → Log time instead of reps. Type 1230 for 12 minutes 30 seconds.",
     "A real profile" to "Your Profile now shows your progress: rank and what it unlocks next, then vs now, your Big 3 total, strength levels, PRs, this month vs last, recent achievements and the badges you’re closest to.",
     "Profile settings" to "Customizing moved off the Profile. Tap the gear for plates, themes, pinned medals, bodyweight and which sections show.",

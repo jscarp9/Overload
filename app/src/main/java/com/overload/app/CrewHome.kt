@@ -134,11 +134,11 @@ fun CrewHead17(vm: OverloadViewModel, s: CrewState) {
 // ============================ ARENA (0.17: one row of tabs) ============================
 @Composable
 fun ArenaTabs(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState, ranks: @Composable () -> Unit) {
-    val k = u.sub["arena2"] ?: "rank"; val mode = (u.sub["arena"] ?: "all").let { if (it == "lifts") "all" else it }
+    val k = u.sub["arena2"] ?: "rank"; val mode = (u.sub["arena"] ?: "all").let { if (it == "lifts" || it == "week") "all" else it }
     Chips(listOf("rank" to "Rankings", "tro" to "Trophies", "rec" to "Records", "fun" to "Awards"), k) { vm.setSub("arena2", it) }
     when (k) {
         "rank" -> { Row(Modifier.padding(bottom = 10.dp).background(ov.card, RoundedCornerShape(12.dp)).padding(3.dp)) {
-                listOf("all" to "All-time", "week" to "This week").forEach { (m, l) -> OvText(l, 13, FontWeight.Bold, if (mode == m) ov.bg else ov.mute,
+                listOf("all" to "All-time", "month" to "Month").forEach { (m, l) -> OvText(l, 13, FontWeight.Bold, if (mode == m) ov.bg else ov.mute,
                     Modifier.clip(RoundedCornerShape(10.dp)).background(if (mode == m) ov.ink else Color.Transparent).clickable { vm.setSub("arena", m) }.padding(horizontal = 14.dp, vertical = 6.dp)) } }
             ranks() }
         "tro" -> { TrophyCase(vm, s); RaidWins(s); HallOfFame(vm, s); CrewCardButton(vm, s) }

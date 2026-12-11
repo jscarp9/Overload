@@ -25,7 +25,7 @@ fun SmartCard(vm: OverloadViewModel, c: Ctx, u: UiState) {
     live.entries.firstOrNull { it.key != me && vm.crew.member(it.key) != null }?.let { (id, l) -> list += Triple("crew", "🔥", "${vm.crew.member(id)!!.name} is lifting right now" to "${l.day} · tap to send some hype") }
     if (crewOn) vm.crew.lastFinished()?.let { if (!it.posted) list += Triple("post", "📣", "Post your workout to the crew" to "Share your muscle map and stats") }
     e.trial?.let { t -> list += Triple("rank", "⚔️", "Promotion trial: ${RANKS[t.tier].name}" to "${maxOf(0, t.need - t.days)} more training day${if (t.need - t.days == 1) "" else "s"} and ${maxOf(0, t.needBeat - t.beat)} more lift${if (t.needBeat - t.beat == 1) "" else "s"} to beat this week") }
-    if (crewOn && vm.crewState.value != null && LocalDate.now().dayOfWeek.value in 1..3 && c.st.recapSeen != vm.crew.curWk()) list += Triple("crew", "📊", "Your crew’s weekly recap is in" to "See last week’s MVP and Most Improved")
+    if (vm.monthlyRecapDue()) list += Triple("crew", "📊", "Your crew’s monthly recap is in" to "See last month’s Champion and Most Improved")
     c.st.goals.filter { it.doneAt == null }.forEach { g -> if (c.goalInfo(g).status == "behind") list += Triple("stats", "🎯", "${c.exName(g.ex)} ${fmtN(g.w)} is behind pace" to "Open Goals to see your projection") }
     if (c.feat("quests") && c.st.chains.isNotEmpty()) c.chains().first.firstOrNull()?.let { q -> q.steps.firstOrNull { !it.done }?.let { n -> list += Triple("stats", "🗺️", "Road to ${q.m}: next step" to "${q.name} ${n.w}×${n.r}") } }
     if (crewOn) vm.crew.chalProgress()?.let { cp -> if (cp.cur < cp.target) list += Triple("crew", "🏁", cp.title to "${loc(cp.cur)} of ${loc(cp.target)} as a crew") }
