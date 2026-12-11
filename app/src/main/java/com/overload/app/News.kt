@@ -17,8 +17,11 @@ val VERSION: String = BuildConfig.VERSION_NAME
  * seenNews doesn't match. It's separate from VERSION because every push makes a new release, and
  * the sheet shouldn't pop up for releases with nothing new to say.
  */
-const val NEWS_ID = 4
+const val NEWS_ID = 5
 val NEWS = listOf(
+    "Selfie posts" to "After a workout, tap Post to crew and add a selfie. Your stats go right on the photo. Only your crew sees it and it stays up for 6 months.",
+    "Progress photos" to "Every selfie you post is also kept on your phone in Profile → Progress photos, so you can look back at your progress.",
+    "Coach on your posts" to "If Coach wrote a recap for your workout, it shows on your crew post too.",
     "Meet Coach ✦" to "Tap the gold ✦ Coach button at the top and just ask: swap an exercise, short on time, deload week, change your split. Coach shows the change and you tap Apply. Your old plan goes to Trash first.",
     "Build your plan with AI" to "Snap a photo of your workout notes, type a list, or use your history, and AI builds your whole week. Plan → ⋯ → Build a whole new week with AI.",
     "Coach notes and form tips" to "A short recap after each workout, a coach note in your Monday report, and ✦ Form tips in each exercise’s ⋯ menu. AI is off until you allow it (Settings → Overload AI).",

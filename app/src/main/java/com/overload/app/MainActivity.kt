@@ -262,5 +262,7 @@ private fun ColumnScope.SheetBody(vm: OverloadViewModel, c: Ctx, u: UiState, sh:
         Sheet.Coach -> CoachSheet(vm, c)
         is Sheet.Cue -> CueSheet(vm, c, sh.name)
         is Sheet.PlanEx -> PlanExSheet(vm, c, sh.day, sh.gi, sh.ei)
+        is Sheet.PhotoView -> PhotoViewSheet(vm, sh.post, sh.pid)
+        Sheet.PhotoLibrary -> PhotoLibrarySheet(vm)
     }
 }

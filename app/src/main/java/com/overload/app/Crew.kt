@@ -178,14 +178,17 @@ class CrewService(private val vm: OverloadViewModel) {
         vm.crewState.update { cs -> cs?.copy(posts = cs.posts.filter { it.id != id }) }
         fire("delete", buildJsonObject { put("post", id) })
     }
-    fun postWorkout(key: String, cap: String, done: () -> Unit) {
+    fun postWorkout(key: String, cap: String, photo: PhotoRef? = null, done: () -> Unit) {
         val s = vm.data.value.sessions[key] ?: return
         scope.launch {
-            val r = call("post", buildJsonObject { put("post", buildJsonObject { put("type", "workout"); put("cap", cap.trim()); put("data", postData(s)) }) })
+            val pd = postData(s, key)
+            val r = call("post", buildJsonObject { put("post", buildJsonObject { put("type", "workout"); put("cap", cap.trim()); put("data", pd)
+                photo?.let { put("photo", buildJsonObject { put("pid", it.pid); put("exp", it.exp) }) } }) })
             done()
             if (r.err != null) { vm.toast("Could not post. Check your connection"); return@launch }
             vm.update { d -> d.copy(sessions = d.sessions + (key to (d.sessions[key] ?: s).copy(posted = true))) }
-            vm.closeSheet(); vm.ui.update { it.copy(tab = "crew", sub = it.sub + ("crew" to "feed")) }; vm.toast("Posted to your crew 📣")
+            if (photo != null) vm.photo.record(photo.pid, s.date, pd["day"]?.jsonPrimitive?.contentOrNull ?: "", photo.exp)
+            vm.closeSheet(); vm.ui.update { it.copy(tab = "crew", sub = it.sub + ("crew" to "feed")) }; vm.toast(if (photo != null) "Posted with your photo" else "Posted to your crew 📣")
         }
     }
     fun setChallenge(type: String, target: Int, title: String) = scope.launch {
@@ -293,10 +296,12 @@ class CrewService(private val vm: OverloadViewModel) {
         }
     }
 
-    fun postData(s: Session): JsonObject {
+    fun postData(s: Session, key: String? = null): JsonObject {
         val c = vm.ctx(); val ss = c.stats(s); val p = c.plan.getOrNull(DAYS.indexOf(s.day))
         val top = s.ex.mapNotNull { (id, a) -> val v = a.filter(::full); if (v.isEmpty()) null else { val b = v.maxByOrNull(::e1)!!; Triple(TopLift(c.exName(id), b.w!!, b.r!!, if (id in ss.prs) 1 else 0), e1(b), id) } }
             .sortedWith(compareByDescending<Triple<TopLift, Double, String>> { it.first.pr }.thenByDescending { it.second }).take(3).map { it.first }
+        // 0.26: Coach's recap for this workout rides along on the post, if it's already written. No extra AI call.
+        val coach = key?.let { vm.ai.store.value.recaps[it] } ?: ""
         return buildJsonObject {
             put("day", p?.name ?: DN[DAYS.indexOf(s.day).coerceAtLeast(0)]); put("color", p?.let(::colorOf) ?: "red"); put("date", s.date)
             put("min", if (s.start != null && s.end != null) jsRound(elapsed(s, 0) / 6e4) else 0); put("sets", sSets(s)); put("vol", jsRound(sVol(s)))
@@ -305,6 +310,7 @@ class CrewService(private val vm: OverloadViewModel) {
             putJsonObject("L") { c.mLevels(c.muscleSets(s)).forEach { (k, v) -> put(k, v) } }
             put("cmp", if (ss.vol > 0) c.volCompare(ss.vol).second else "")
             putJsonArray("badges") { c.eng.earnedOn(s.date).take(4).forEach { b -> addJsonArray { add(b.icon); add(b.name) } } }
+            if (coach.isNotEmpty()) put("coach", coach.take(400))
         }
     }
 

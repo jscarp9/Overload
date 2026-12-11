@@ -90,6 +90,7 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
     val trash by lazy { TrashStore(this) }
     val chat by lazy { ChatService(this) }
     val ai by lazy { AiService(this) }
+    val photo by lazy { PhotoService(this) }
     val dash = MutableStateFlow<JsonObject?>(null)
 
     init {

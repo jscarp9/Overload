@@ -56,6 +56,9 @@ sealed class Sheet {
     object Coach : Sheet()                                       // Coach chat (0.25)
     data class Cue(val name: String) : Sheet()                  // AI form tips (0.25)
     data class PlanEx(val day: Int, val gi: Int, val ei: Int) : Sheet() // Plan page edit card (0.24)
+    // ---- 0.26 ----
+    data class PhotoView(val post: String?, val pid: String) : Sheet() // a selfie post's photo, big
+    object PhotoLibrary : Sheet()                                // Profile -> Progress photos
 }
 
 /** Full-screen rank-up moment. */

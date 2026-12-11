@@ -67,6 +67,8 @@ fun ProfileTab(vm: OverloadViewModel, c: Ctx) {
     else if (nx != null) OvCard { OvText("NEXT RANK: ${nx.name.uppercase()}", 13, FontWeight.ExtraBold, ov.mute); LabeledBar("Active weeks", e.active, nx.weeks); LabeledBar("Badges", e.bcount, nx.badges) }
     val trs = c.trophies(); val bl = c.boxesLeft().size
     OvCard {
+        val photos = vm.photo.list()
+        Row16("📸", "Progress photos", if (photos.isNotEmpty()) "${photos.size} saved" else "From your crew posts") { vm.openSheet(Sheet.PhotoLibrary) }
         if (c.cs != null) Row16("🪪", "Your crew profile", "What your crew sees") { vm.openSheet(Sheet.ProfilePage(c.myId ?: "")) }
         Row16(if (bl > 0) "🎁" else "🎨", "Customize", if (bl > 0) "$bl mystery box${if (bl > 1) "es" else ""}" else "Themes, effects, sounds") { vm.openSheet(Sheet.Locker(null)) }
         Row16("🏆", "Trophy room", "${trs.count { it.earned }}/${trs.size}") { vm.openSheet(Sheet.TrophyRoom(null)) }

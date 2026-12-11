@@ -109,8 +109,12 @@ data class MemberProfile(
 @Serializable
 data class Post(
     val id: String, val by: String = "", val ts: Long = 0, val type: String = "workout", val cap: String = "",
-    val data: PostData = PostData(), val reacts: Map<String, List<String>> = emptyMap(), val comments: List<Comment> = emptyList()
+    val data: PostData = PostData(), val reacts: Map<String, List<String>> = emptyMap(), val comments: List<Comment> = emptyList(),
+    val photo: PhotoRef? = null  // 0.26: a selfie added to a workout post
 )
+
+/** A selfie on a crew post. pid identifies it on the server; exp is when it leaves the feed (6 months). */
+@Serializable data class PhotoRef(val pid: String = "", val exp: Long = 0)
 
 @Serializable
 data class PostData(
@@ -121,7 +125,8 @@ data class PostData(
     val rank: Int = 0, val rname: String = "",     // rank-up posts
     val name: String = "", val boss: String = "",  // trophy and boss posts
     val dmg: Map<String, Double> = emptyMap(),
-    val rows: List<GroupRow> = emptyList()         // lifted-together posts
+    val rows: List<GroupRow> = emptyList(),        // lifted-together posts
+    val coach: String = ""                         // 0.26: Coach's recap for this workout, rides along on the post
 )
 @Serializable data class GroupRow(val id: String = "", val sets: Int = 0, val vol: Double = 0.0, val prs: Int = 0)
 

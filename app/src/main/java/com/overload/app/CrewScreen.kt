@@ -1,6 +1,9 @@
 package com.overload.app
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -37,7 +41,7 @@ fun CrewScreen(vm: OverloadViewModel, c: Ctx, u: UiState) {
             RaidCard(vm, s)
             LiveStrip(vm)
             Recap(vm, s, c)
-            vm.crew.lastFinished()?.let { lf -> if (!lf.posted) CardButton("📣", "Post your ${c.plan.getOrNull(DAYS.indexOf(lf.day))?.name ?: "workout"}", "Share your breakdown with the crew") { vm.openSheet(Sheet.PostWorkout(sid(lf.date, lf.day))) } }
+            vm.crew.lastFinished()?.let { lf -> if (!lf.posted) CardButton("📸", "Post your ${c.plan.getOrNull(DAYS.indexOf(lf.day))?.name ?: "workout"}", "Add a selfie and share it with the crew") { vm.openSheet(Sheet.PostWorkout(sid(lf.date, lf.day))) } }
             if (s.posts.isEmpty()) OvCard { Sub("No posts yet. Finish a workout and tap Post to crew, or share the code ${s.crew.code} so friends can join.") }
             // 0.17: all "joined the crew" posts collapse into one line
             val posts = s.posts.filter { !vm.blocked(it.by) }
@@ -135,7 +139,7 @@ private fun Recap(vm: OverloadViewModel, s: CrewState, c: Ctx) {
 
 // ---------- posts ----------
 @Composable
-fun PostBody(c: Ctx, p: Post, preview: Boolean) {
+fun PostBody(c: Ctx, p: Post, preview: Boolean, hideCard: Boolean = false) {
     val d = p.data
     when (p.type) {
         "join" -> OvText("Joined the crew 👋", 15, modifier = Modifier.padding(top = 8.dp))
@@ -149,12 +153,14 @@ fun PostBody(c: Ctx, p: Post, preview: Boolean) {
             Emblem(d.rank.coerceIn(0, 7), Modifier.size(48.dp)); Spacer(Modifier.width(10.dp)); Column { Sub("Ranked up to"); OvText(d.rname.ifEmpty { RANKS[d.rank.coerceIn(0, 7)].name }, 18, FontWeight.Black) } }
         else -> {
             if (p.cap.isNotEmpty()) OvText(p.cap, 15, modifier = Modifier.padding(top = 8.dp))
-            val col = pc(d.color).base
-            Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(col.copy(.12f), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Anatomy("front", d.levels, Modifier.height(120.dp)); Anatomy("back", d.levels, Modifier.height(120.dp)); Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row { MiniStat(if (d.min > 0) "${d.min}" else "–", "min", Modifier.weight(1f)); MiniStat("${d.sets}", "sets", Modifier.weight(1f)) }
-                    Row { MiniStat(kfmt(c.unit.let { toMine(d.vol, d.unit, it) }), c.unit, Modifier.weight(1f)); MiniStat("${d.prs}", "PRs", Modifier.weight(1f)) }
+            if (!hideCard) {
+                val col = pc(d.color).base
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(col.copy(.12f), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Anatomy("front", d.levels, Modifier.height(120.dp)); Anatomy("back", d.levels, Modifier.height(120.dp)); Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row { MiniStat(if (d.min > 0) "${d.min}" else "–", "min", Modifier.weight(1f)); MiniStat("${d.sets}", "sets", Modifier.weight(1f)) }
+                        Row { MiniStat(kfmt(c.unit.let { toMine(d.vol, d.unit, it) }), c.unit, Modifier.weight(1f)); MiniStat("${d.prs}", "PRs", Modifier.weight(1f)) }
+                    }
                 }
             }
             d.top.forEach { t -> Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
@@ -162,6 +168,10 @@ fun PostBody(c: Ctx, p: Post, preview: Boolean) {
                 OvText("${fmtN((toMine(t.w, d.unit, c.unit) * 10).roundToInt() / 10.0)} × ${t.r}", 14, FontWeight.Bold) } }
             if (d.cmp.isNotEmpty() && !preview) Sub(d.cmp, Modifier.padding(top = 6.dp))
             if (d.badges.isNotEmpty()) Row(Modifier.padding(top = 6.dp)) { d.badges.forEach { b -> Chip("${b.getOrElse(0) { "" }} ${b.getOrElse(1) { "" }}") } }
+            // 0.26: Coach's recap for this workout, if there is one
+            if (d.coach.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 10.dp).background(Red.copy(.08f), RoundedCornerShape(14.dp)).padding(10.dp)) {
+                OvText("✦", 16, modifier = Modifier.padding(end = 8.dp)); Column { Sub("COACH", color = Red); OvText(d.coach, 14, modifier = Modifier.padding(top = 2.dp)) }
+            }
         }
     }
 }
@@ -192,9 +202,17 @@ private fun PostCard(vm: OverloadViewModel, c: Ctx, p: Post, u: UiState) {
     val style = vm.crew.member(p.by)?.profile?.card ?: ""
     val cardBg = when (style) { "carbon" -> Brush.linearGradient(listOf(hex("#1a1b1f"), hex("#2e3036"))); "gold" -> Brush.linearGradient(listOf(hex("#7a5410", .35f), hex("#ffe07a", .25f)))
         "ice" -> Brush.linearGradient(listOf(hex("#e9f8ff", .6f), hex("#8fd3ff", .35f))); "neon" -> Brush.linearGradient(listOf(hex("#0d0f14"), hex("#2a0f2e"))); else -> null }
+    val photo = p.photo?.takeIf { it.pid.isNotEmpty() && (it.exp == 0L || it.exp > System.currentTimeMillis()) }
     OvCard(if (cardBg != null) Modifier.background(cardBg, RoundedCornerShape(24.dp)) else Modifier) {
         PostHead(vm, p, false, if (canDel) ({ if (u.confirm != "p${p.id}") { vm.setConfirm("p${p.id}"); vm.toast("Tap ⋯ again to delete this post") } else { vm.setConfirm(null); vm.crew.deletePost(p.id) } }) else null)
-        PostBody(c, p, false)
+        if (photo != null && p.type == "workout") PhotoThumb(vm, photo.pid, Modifier.fillMaxWidth().padding(top = 10.dp), data = p.data) { vm.openSheet(Sheet.PhotoView(p.id, photo.pid)) }
+        PostBody(c, p, false, hideCard = photo != null && p.type == "workout")
+        if (photo != null && p.by == me) { val left = ((photo.exp - System.currentTimeMillis()) / 86_400_000L)
+            if (left in 0..14) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Sub("Photo leaves the feed in $left day${if (left == 1L) "" else "s"}. It stays in your Progress photos.", Modifier.weight(1f))
+                OvButton("Save", { vm.photo.saveToPhone(photo.pid) }, small = true)
+            }
+        }
         if (c.st.roasts) roastLine(p, c.unit)?.let { Sub("🤖 $it", Modifier.padding(top = 6.dp)) }
         // 0.17: only reactions with counts show, ＋ opens the full row
         val open = u.confirm == "rx${p.id}"
@@ -297,12 +315,49 @@ fun AwardsCardPublic(vm: OverloadViewModel, s: CrewState) {
 @Composable
 fun PostSheet(vm: OverloadViewModel, c: Ctx, key: String) {
     val s = c.d.sessions[key] ?: return; var cap by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    val data = remember(key) { vm.crew.postData(s) }
-    val fake = remember(data) { Post("x", vm.myId() ?: "", System.currentTimeMillis(), "workout", "", vm.jsonCodec.decodeFromJsonElement(PostData.serializer(), data)) }
+    var img by remember { mutableStateOf<ByteArray?>(null) }
+    val data = remember(key) { vm.crew.postData(s, key) }
+    val fake = remember(data) { Post("x", vm.myId() ?: "", System.currentTimeMillis(), "workout", "", vm.jsonCodec.decodeFromJsonElement(PostData.serializer(), data),
+        photo = PhotoRef("_prev", Long.MAX_VALUE)) }
+    val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp -> if (bmp != null) { val b = vm.photo.shrink(bmp); img = b; vm.photo.cache.update { it + ("_prev" to b) } } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) { val b = vm.photo.shrinkUri(uri); if (b == null) vm.toast("Could not read that photo") else { img = b; vm.photo.cache.update { it + ("_prev" to b) } } }
+    }
     SheetHead("Post to crew", "Cancel") { vm.closeSheet() }
-    TextBox(cap, { cap = it.take(280) }, "Say something about it (optional)", singleLine = false, minH = 60.dp)
-    OvCard(Modifier.padding(top = 12.dp)) { PostHead(vm, fake, true, null); PostBody(c, fake.copy(cap = cap), true) }
-    OvButton(if (busy) "Posting…" else "Post", { if (!busy) { busy = true; vm.crew.postWorkout(key, cap) { busy = false } } }, bg = Red, fg = Color.White, wide = true)
+    if (img != null) {
+        PhotoThumb(vm, "_prev", Modifier.fillMaxWidth(), big = true, data = fake.data)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OvButton("Retake", { cam.launch(null) }, small = true); OvButton("Library", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, small = true)
+            OvButton("Remove", { img = null; vm.photo.cache.update { it - "_prev" } }, small = true)
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(20.dp)).border(1.5.dp, Red.copy(.35f), RoundedCornerShape(20.dp)).background(Red.copy(.08f))
+            .clickable { cam.launch(null) }.padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            OvText("📸", 28); OvText("Add a selfie", 16, FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)); Sub("Your workout stats go on the photo")
+        }
+        OvText("Choose from library", 14, FontWeight.SemiBold, Red, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            .clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, align = TextAlign.Center)
+    }
+    Sub("🔒 Only your crew sees photos. They stay up for 6 months and stay in your Progress photos on this phone.", Modifier.padding(top = 10.dp))
+    TextBox(cap, { cap = it.take(280) }, "Say something about it (optional)", singleLine = false, minH = 60.dp, modifier = Modifier.padding(top = 8.dp))
+    OvCard(Modifier.padding(top = 12.dp)) {
+        PostHead(vm, fake, true, null)
+        if (img != null) PhotoThumb(vm, "_prev", Modifier.fillMaxWidth().padding(top = 8.dp), data = fake.data)
+        PostBody(c, fake.copy(cap = cap, photo = if (img != null) fake.photo else null), true, hideCard = img != null)
+    }
+    OvButton(
+        if (busy) (if (img != null) "Uploading photo…" else "Posting…") else (if (img != null) "Post with photo" else "Post"),
+        {
+            if (!busy) {
+                busy = true
+                val photo = img
+                if (photo != null) vm.photo.upload(photo) { ref ->
+                    if (ref == null) { busy = false; vm.toast("Could not upload the photo. Check your connection") }
+                    else vm.crew.postWorkout(key, cap, ref) { busy = false }
+                } else vm.crew.postWorkout(key, cap, null) { busy = false }
+            }
+        }, bg = Red, fg = Color.White, wide = true
+    )
 }
 
 @Composable
