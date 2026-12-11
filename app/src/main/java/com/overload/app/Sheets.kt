@@ -59,6 +59,8 @@ sealed class Sheet {
     // ---- 0.26 ----
     data class PhotoView(val post: String?, val pid: String) : Sheet() // a selfie post's photo, big
     object PhotoLibrary : Sheet()                                // Profile -> Progress photos
+    // ---- 0.27 ----
+    object ProfileSettings : Sheet()                             // gear on the Profile: edit, bodyweight, show/hide, more
 }
 
 /** Full-screen rank-up moment. */

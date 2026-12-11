@@ -574,15 +574,29 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
         s.copy(ex = s.ex + (e.id to list), names = s.names + (e.id to e.name))
     }
 
-    fun toggleSet(e: Exercise, gi: Int, ei: Int, i: Int, phW: Double?, phR: Int?) {
+    /** raw = keypad digits ("1230" for 12:30), not m:ss — see timeRawDigits/parseTimeDigits. */
+    fun setTimeField(e: Exercise, i: Int, raw: String) = editSession { s ->
+        val list = (s.ex[e.id] ?: emptyList()).toMutableList()
+        while (list.size <= i) list.add(SetEntry())
+        list[i] = list[i].copy(t = parseTimeDigits(raw, minutesDefault(e.name)))
+        s.copy(ex = s.ex + (e.id to list), names = s.names + (e.id to e.name))
+    }
+    fun toggleTimed(e: Exercise) {
+        val on = isTimed(e.id, e.name, data.value.settings.tm29)
+        setSettings { it.copy(tm29 = it.tm29 + (e.id to if (on) 0 else 1)) }
+        toast(if (on) "Logging reps for ${e.name}" else "Logging time for ${e.name}")
+    }
+    fun toggleSet(e: Exercise, gi: Int, ei: Int, i: Int, phW: Double?, phR: Int?, phT: Double? = null) {
         val d = data.value; val u = ui.value; val s = session(d, u)
         val list = (s.ex[e.id] ?: emptyList()).toMutableList()
         while (list.size <= i) list.add(SetEntry())
         var x = list[i]
         if (x.d) { list[i] = x.copy(d = false); editSession { it.copy(ex = it.ex + (e.id to list)) }; return }
+        val timedEx = isTimed(e.id, e.name, d.settings.tm29)
         if (x.w == null && phW != null) x = x.copy(w = phW)
         if (x.r == null && phR != null) x = x.copy(r = phR)
-        if (!full(x)) { say("Enter weight and reps first"); return }
+        if (timedEx && !timed(x) && phT != null) x = x.copy(t = phT)
+        if (!full(x) && !(timedEx && timed(x))) { say(if (timedEx) "Enter a time first" else "Enter weight and reps first"); return }
         x = x.copy(d = true); list[i] = x
         haptic("tap")
         val t = System.currentTimeMillis()

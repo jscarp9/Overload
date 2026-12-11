@@ -220,6 +220,7 @@ private fun Summary(vm: OverloadViewModel, d: AppData, s: Session, now: Long) {
 @Composable
 private fun ExerciseBlock(vm: OverloadViewModel, d: AppData, u: UiState, s: Session, e: Exercise, gi: Int, ei: Int, glen: Int, col: String) {
     val unit = d.settings.unit; val rir = d.settings.rir
+    val timedEx = isTimed(e.id, e.name, d.settings.tm29)
     val key = "$gi-$ei"
     val sets = s.ex[e.id] ?: emptyList()
     val last = remember(d.sessions, e.id, u.date) { lastSession(d.sessions, e.id, vm.curKey(u), u.date.toString()) }
@@ -246,6 +247,7 @@ private fun ExerciseBlock(vm: OverloadViewModel, d: AppData, u: UiState, s: Sess
                 Box(Modifier.padding(start = 8.dp).height(34.dp).widthIn(min = 34.dp).background(ov.soft, RoundedCornerShape(10.dp)).clickable { menu = true }, contentAlignment = Alignment.Center) { OvText("⋯", 18, FontWeight.Black, ov.mute) }
                 DropdownMenu(menu, { menu = false; confirmDel = false }) {
                     DropdownMenuItem({ Text("🏋️ Plate calculator") }, { menu = false; plates = true })
+                DropdownMenuItem({ Text(if (timedEx) "⏱ Log reps instead of time" else "⏱ Log time instead of reps") }, { menu = false; vm.toggleTimed(e) })
                     DropdownMenuItem({ Text("↺ Same as last time") }, { menu = false; vm.fillFromLast(listOf(e.id)) })
                     if (vm.ai.on) DropdownMenuItem({ Text("✦ Form tips") }, { menu = false; vm.ai.openCue(e.name) })
                     DropdownMenuItem({ Text("🔥 Warm-ups") }, { menu = false; vm.toggleWarm(e.id) })
@@ -268,7 +270,7 @@ private fun ExerciseBlock(vm: OverloadViewModel, d: AppData, u: UiState, s: Sess
         tagFor(vm, d, u, e, sets, last, pb)?.let { (txt, bg, fg) -> Tag(txt, bg, fg) }
 
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Sub("Set", Modifier.width(34.dp)); Sub(unit, Modifier.weight(1f), ov.mute); Sub("Reps", Modifier.weight(1f))
+            Sub("Set", Modifier.width(34.dp)); Sub(unit, Modifier.weight(1f), ov.mute); Sub(if (timedEx) "Time" else "Reps", Modifier.weight(1f))
             if (rir) Sub("RIR", Modifier.width(52.dp)); Spacer(Modifier.width(52.dp))
         }
         for (i in 0 until n) {
@@ -277,6 +279,7 @@ private fun ExerciseBlock(vm: OverloadViewModel, d: AppData, u: UiState, s: Sess
             val lx = la.getOrNull(i) ?: la.lastOrNull()
             val phW = sg?.w ?: lx?.w?.takeIf { it > 0 }
             val phR = sg?.r ?: lx?.r?.takeIf { it > 0 }
+            val phT = lx?.t?.takeIf { it > 0 }
             val done = x.d
             // 0.18: hold the set number to copy it to the next set, swipe the row left to remove it (with Undo)
             var sx by remember(e.id, i, sets.size) { mutableStateOf(0f) }
@@ -292,9 +295,11 @@ private fun ExerciseBlock(vm: OverloadViewModel, d: AppData, u: UiState, s: Sess
                 val doneBg = if (ov.dark) Green.copy(.16f) else Color(0xFFE8F8EF)
                 val doneFg = if (ov.dark) Color(0xFF5FF0A0) else Color(0xFF0B6B35)
                 NumBox(x.w?.let { fmtN(it) } ?: "", phW?.let { fmtN(it) } ?: "0", { vm.setField(e, i, 'w', it) }, Modifier.weight(1f), true, if (done) doneBg else ov.soft, if (done) doneFg else ov.ink)
-                NumBox(x.r?.toString() ?: "", phR?.toString() ?: "0", { vm.setField(e, i, 'r', it) }, Modifier.weight(1f), false, if (done) doneBg else ov.soft, if (done) doneFg else ov.ink)
+                if (timedEx) NumBox(x.t?.let { timeRawDigits(it) } ?: "", phT?.let { timeRawDigits(it) } ?: (if (minutesDefault(e.name)) "min" else "sec"),
+                    { vm.setTimeField(e, i, it) }, Modifier.weight(1f), false, if (done) doneBg else ov.soft, if (done) doneFg else ov.ink)
+                else NumBox(x.r?.toString() ?: "", phR?.toString() ?: "0", { vm.setField(e, i, 'r', it) }, Modifier.weight(1f), false, if (done) doneBg else ov.soft, if (done) doneFg else ov.ink)
                 if (rir) NumBox(x.q?.toString() ?: "", "RIR", { vm.setField(e, i, 'q', it) }, Modifier.width(52.dp), false, size = 16)
-                Box(Modifier.size(52.dp, 50.dp).background(if (done) Green else ov.soft, RoundedCornerShape(14.dp)).clickable { vm.toggleSet(e, gi, ei, i, phW, phR) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp, 50.dp).background(if (done) Green else ov.soft, RoundedCornerShape(14.dp)).clickable { vm.toggleSet(e, gi, ei, i, phW, phR, phT) }, contentAlignment = Alignment.Center) {
                     OvText("✓", 22, FontWeight.Black, if (done) Color.White else Color(0xFFB4B7C2))
                 }
             }

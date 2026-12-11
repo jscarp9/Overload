@@ -45,7 +45,8 @@ import kotlin.math.roundToInt
 @Serializable data class AiStore(
     val on: Boolean = false, val rest: Boolean = false, val left: Int? = null, val chatLeft: Int? = null,
     val recaps: Map<String, String> = emptyMap(), val weekly: Map<String, String> = emptyMap(),
-    val chat: List<AiTurn> = emptyList(), val cues: Map<String, AiTips> = emptyMap(), val hype: String = ""
+    val chat: List<AiTurn> = emptyList(), val cues: Map<String, AiTips> = emptyMap(), val hype: String = "",
+    val monthly: Map<String, String> = emptyMap() // 0.27: one short note a month on the Profile
 )
 
 class AiImg(val d: String, val bmp: ImageBitmap)
@@ -67,6 +68,7 @@ class AiService(private val vm: OverloadViewModel) {
     val tick = MutableStateFlow(0)
     private val recapBusy = HashMap<String, Int>()   // 1 = loading, 2 = failed
     private val weekBusy = HashMap<String, Int>()
+    private val monthBusy = HashMap<String, Int>()
     private var loop: Job? = null
 
     private fun load(): AiStore = runCatching { lenientAi.decodeFromString<AiStore>(file.readText()) }.getOrDefault(AiStore())
@@ -220,6 +222,34 @@ class AiService(private val vm: OverloadViewModel) {
                 val t = res["text"]?.jsonPrimitive?.contentOrNull ?: throw AiErr("empty", 500)
                 set { it.copy(weekly = it.weekly + (key to t)) }
             } catch (e: Exception) { weekBusy[key] = 2; tick.update { it + 1 } }
+        } }
+        return ""
+    }
+
+    // ============================ MONTHLY COACH NOTE (0.27) ============================
+    /** One short note about the last 30 days, written once a month and cached. Only you see it. */
+    fun monthlyNote(c: Ctx): String? {
+        if (!ready || c.rs.size < 3) return null
+        val mo = iso(today()).take(7)
+        store.value.monthly[mo]?.let { return it }
+        if (monthBusy[mo] == 2) return null
+        if (monthBusy[mo] == null) { monthBusy[mo] = 1; scope.launch {
+            try {
+                val d30 = iso(today().minusDays(30)); val d60 = iso(today().minusDays(60))
+                val a = c.rs.filter { it.date > d30 }; val b = c.rs.filter { it.date > d60 && it.date <= d30 }
+                val mus = HashMap<String, Int>(); a.forEach { s -> c.muscleSets(s).forEach { (k, n) -> mus[k] = (mus[k] ?: 0) + n } }
+                val L = c.liftHistory().values.sortedByDescending { it.n }.take(8)
+                val r = call("/ai/monthly") {
+                    put("mo", mo); put("n", a.map { it.date }.distinct().size); put("sets", a.sumOf(::sSets)); put("vol", a.sumOf(::sVol).roundToInt())
+                    put("prs", a.sumOf { c.stats(it).prs.size }); put("pn", b.map { it.date }.distinct().size); put("psets", b.sumOf(::sSets)); put("pvol", b.sumOf(::sVol).roundToInt())
+                    put("unit", c.unit)
+                    putJsonArray("lifts") { L.forEach { l -> addJsonObject { put("n", l.name); put("e", l.bestE.roundToInt())
+                        put("p", (l.hist.filter { it.first <= d30 }.maxOfOrNull { it.second } ?: 0.0).roundToInt()) } } }
+                    putJsonObject("mus") { mus.forEach { (k, v) -> put(k, v) } }
+                }
+                val t = r["text"]?.jsonPrimitive?.contentOrNull ?: throw AiErr("empty", 500)
+                set { st0 -> val m = LinkedHashMap(st0.monthly); m[mo] = t; while (m.size > 6) m.remove(m.keys.first()); st0.copy(monthly = m) }
+            } catch (e: Exception) { monthBusy[mo] = 2; tick.update { it + 1 } }
         } }
         return ""
     }

@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 // ============================ PROFILE TAB (0.16) ============================
 @Composable
 fun ProfileTab(vm: OverloadViewModel, c: Ctx) {
-    val e = c.eng; val st = c.st; val nx = RANKS.getOrNull(e.rank + 1); val ban = c.myBanner(); val ctx = LocalContext.current
+    val e = c.eng; val st = c.st; val ban = c.myBanner(); val ctx = LocalContext.current
     val show = st.showcase.mapNotNull { e.badge(it) }
     val F = st.founder; val CF = !F && st.cofounder; val T = st.tap21
     OvCard {
@@ -39,7 +39,7 @@ fun ProfileTab(vm: OverloadViewModel, c: Ctx) {
             if (ban.isNotEmpty()) Scene(ban, Modifier.matchParentSize(), 8, "me$ban")
             if (T["ban"] == null) EditDot(Modifier.align(Alignment.BottomStart).padding(8.dp))
             Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IconChip("✎") { vm.openSheet(Sheet.ProfEdit(null)) }; IconChip("⇪") { shareProfile(ctx, c) } }
+                IconChip("⚙") { vm.openSheet(Sheet.ProfileSettings) }; IconChip("⇪") { shareProfile(ctx, c) } }
         }
         Row(Modifier.fillMaxWidth().offset(y = (-30).dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.Bottom) {
             Box(Modifier.border(3.dp, ov.bg, CircleShape).clip(CircleShape).clickable { vm.tap21("av") }) {
@@ -58,31 +58,27 @@ fun ProfileTab(vm: OverloadViewModel, c: Ctx) {
             Shelf(c.shelfItems(), { vm.openSheet(Sheet.BadgeInfo(it)) }, { vm.openSheet(Sheet.PinPick) })
         }
     }
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("${e.workouts}" to "Workouts", lifeFmt(e.lifeVol) to "${c.unit} moved", "${e.lifePR}" to "PRs", "${e.power}" to "Rank power").forEach { (v, l) ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Title(v, 20); Sub(l) } }
-    }
-    val t = e.trial
-    if (t != null) OvCard { OvText("🔥 PROMOTION TRIAL · ${RANKS[t.tier].name.uppercase()}", 13, FontWeight.ExtraBold, ov.mute); LabeledBar("Train on your planned days", t.days, t.need); LabeledBar("Beat last week on lifts", t.beat, t.needBeat) }
-    else if (nx != null) OvCard { OvText("NEXT RANK: ${nx.name.uppercase()}", 13, FontWeight.ExtraBold, ov.mute); LabeledBar("Active weeks", e.active, nx.weeks); LabeledBar("Badges", e.bcount, nx.badges) }
-    val trs = c.trophies(); val bl = c.boxesLeft().size
-    OvCard {
-        val photos = vm.photo.list()
-        Row16("📸", "Progress photos", if (photos.isNotEmpty()) "${photos.size} saved" else "From your crew posts") { vm.openSheet(Sheet.PhotoLibrary) }
-        if (c.cs != null) Row16("🪪", "Your crew profile", "What your crew sees") { vm.openSheet(Sheet.ProfilePage(c.myId ?: "")) }
-        Row16(if (bl > 0) "🎁" else "🎨", "Customize", if (bl > 0) "$bl mystery box${if (bl > 1) "es" else ""}" else "Themes, effects, sounds") { vm.openSheet(Sheet.Locker(null)) }
-        Row16("🏆", "Trophy room", "${trs.count { it.earned }}/${trs.size}") { vm.openSheet(Sheet.TrophyRoom(null)) }
-        Row16("🏅", "Badges", "${e.B.count { it.earned }} earned") { vm.openSheet(Sheet.Badges16("mile")) }
-        if (c.feat("season")) Row16("🎟", "Season pass", "Level ${e.lvl} of 30") { vm.openSheet(Sheet.Pass) }
-    }
-    OvCard {
-        val lr = if (c.feat("liftranks")) c.liftRanks().size else 0
-        if (lr > 0) Row16("🏋️", "Lift ranks", "$lr lifts ranked") { vm.openSheet(Sheet.Psec("lr")) }
-        if (c.feat("mastery")) Row16("💪", "Muscle mastery", "Bronze to Legend") { vm.openSheet(Sheet.Psec("mast")) }
-        Row16("🪜", "Rank ladder", "Rank ${e.rank + 1} of 8") { vm.openSheet(Sheet.Psec("ladder")) }
-        Row16("📈", "Lifetime stats", "${loc(e.lifeSets)} sets") { vm.openSheet(Sheet.Psec("life")) }
-        Row16("🎬", "${LocalDate.now().year} Year in review", if (LocalDate.now().monthValue == 12) "Ready" else "Preview") { vm.openYear(true) }
-    }
+    // 0.27: the Profile shows your progress. Customizing moved to Profile settings (the gear above).
+    val hidden = c.st.hide28
+    fun shown(k: String) = hidden[k] != true
+    if (shown("rank")) RankCard(vm, c)
+    if (shown("high")) HighlightsCard(c)
+    if (shown("coach") && vm.ai.on) CoachNoteCard(vm, c)
+    if (shown("goal")) ActiveGoalCard(vm, c)
+    if (shown("then")) ThenNowCard(c)
+    if (shown("big3")) Big3Card(c)
+    if (shown("lvl")) StrengthLevelsCard(vm, c)
+    if (shown("prs")) PrsCard(c)
+    if (shown("month")) MonthCard(c)
+    if (shown("recent")) RecentCard(vm, c)
+    if (shown("near")) NearBadgesCard(vm, c)
+    if (shown("heat")) HeatmapCard(c)
+    if (shown("mus")) MuscleMapCard(vm, c)
+    if (shown("tro")) TrophiesStripCard(vm, c)
+    if (shown("photos")) { val photos = vm.photo.list()
+        OvCard { Row16("📸", "Progress photos", if (photos.isNotEmpty()) "${photos.size} saved" else "From your crew posts") { vm.openSheet(Sheet.PhotoLibrary) } } }
+    if (LocalDate.now().monthValue == 12) OvButton("🎬 Your ${LocalDate.now().year} Year in review is ready", { vm.openYear(true) }, Modifier.padding(bottom = 10.dp), wide = true)
+    OvButton("⚙ Profile settings", { vm.openSheet(Sheet.ProfileSettings) }, wide = true)
 }
 
 @Composable private fun IconChip(t: String, onClick: () -> Unit) =

@@ -29,11 +29,11 @@ fun OverloadViewModel.fillFromLast(ids: List<String>? = null) {
     var n = 0; val fill = HashMap<String, List<SetEntry>>()
     list.forEach { id ->
         val l = lastSession(d.sessions, id, key, u.date.toString()) ?: return@forEach
-        val la = (l.ex[id] ?: emptyList()).filter { (it.w ?: 0.0) > 0 || (it.r ?: 0) > 0 }; if (la.isEmpty()) return@forEach
+        val la = (l.ex[id] ?: emptyList()).filter { (it.w ?: 0.0) > 0 || (it.r ?: 0) > 0 || (it.t ?: 0.0) > 0 }; if (la.isEmpty()) return@forEach
         val cur = (session(d, u).ex[id] ?: emptyList()).toMutableList()
         la.forEachIndexed { i, x -> while (cur.size <= i) cur.add(SetEntry()); val c = cur[i]
-            if (c.d || c.w != null || c.r != null) return@forEachIndexed
-            cur[i] = c.copy(w = x.w ?: c.w, r = x.r ?: c.r); n++ }
+            if (c.d || c.w != null || c.r != null || c.t != null) return@forEachIndexed
+            cur[i] = c.copy(w = x.w ?: c.w, r = x.r ?: c.r, t = x.t ?: c.t); n++ }
         fill[id] = cur
     }
     if (n == 0) { toast("Nothing to fill. No earlier sets for these"); return }
@@ -45,10 +45,10 @@ fun OverloadViewModel.fillFromLast(ids: List<String>? = null) {
 /** Hold a set's number: copies it to the next set. */
 fun OverloadViewModel.copySet(e: Exercise, i: Int) {
     val a = (session().ex[e.id] ?: emptyList()).toMutableList(); val x = a.getOrNull(i)
-    if (x == null || (x.w == null && x.r == null)) { toast("Fill this set first"); return }
+    if (x == null || (x.w == null && x.r == null && x.t == null)) { toast("Fill this set first"); return }
     while (a.size <= i + 1) a.add(SetEntry())
     if (a[i + 1].d) { toast("Next set is already done"); return }
-    a[i + 1] = a[i + 1].copy(w = x.w, r = x.r, q = x.q ?: a[i + 1].q)
+    a[i + 1] = a[i + 1].copy(w = x.w, r = x.r, t = x.t, q = x.q ?: a[i + 1].q)
     editSession { s -> s.copy(ex = s.ex + (e.id to a), names = s.names + (e.id to e.name)) }
     haptic("tap"); toast("Copied to set ${i + 2}")
 }
@@ -128,7 +128,7 @@ fun PrivacySheet(vm: OverloadViewModel) {
     sec("What goes to the Overload server", "If you sign in, your log is backed up so you can restore it on another phone. If you join a crew, your name, profile, rank, workout summaries, posts, reactions and chat messages are shared with that crew. The server runs on Cloudflare.")
     sec("Workout photos", "A photo you add to a crew post is made smaller and stored on the Overload server, where only members of that crew can see it. It is removed from the server 6 months after you post it, or when it is taken off the feed (it waits in the crew Trash for 30 days first). Your own photos also stay on your phone in Progress photos until you delete them there. Photos are never sent to AI.")
     sec("Usage stats", "The app counts how it is used so it can get better: a random device ID, phone type, app version and counts like workouts and sets. If you are signed in or in a crew, your name can show next to your device in the owner’s private dashboard.")
-    sec("Overload AI", "AI is off until you allow it. When you message Coach, your message, your plan and your last few workouts are sent. When you ask for form tips, only the exercise name is sent. Once a week your crew’s weekly totals (first names, days trained, sets, volume, PRs) are sent to write the crew recap. When you use the plan builder, the photos or text you add, your lift names and recent best sets are sent through the Overload server to Anthropic’s Claude to build your plan. If coach notes are on, the sets, weights and reps from a finished workout or week are sent the same way to write a short note. Your name, crew, chats and account details are never sent. Anthropic processes this only to answer the request. Turn it off any time in Settings → Overload AI.")
+    sec("Overload AI", "AI is off until you allow it. When you message Coach, your message, your plan and your last few workouts are sent. When you ask for form tips, only the exercise name is sent. Once a week your crew’s weekly totals (first names, days trained, sets, volume, PRs) are sent to write the crew recap. When you use the plan builder, the photos or text you add, your lift names and recent best sets are sent through the Overload server to Anthropic’s Claude to build your plan. If coach notes are on, the sets, weights and reps from a finished workout or week, and once a month your last 30 days of totals and best lifts, are sent the same way to write a short note. Your name, crew, chats and account details are never sent. Anthropic processes this only to answer the request. Turn it off any time in Settings → Overload AI.")
     sec("Heart rate", "If you turn on heart rate, Overload reads it from Health Connect on this phone to show it after a workout. It stays on your phone.")
     sec("What we never do", "No ads, no selling or renting your data, no tracking across other apps or sites.")
     sec("Your choices", "You can stay signed out, leave a crew, block people and export everything in Settings → Backup and restore. To have your account data removed from the server, contact Jake Scarpa, the app owner.")

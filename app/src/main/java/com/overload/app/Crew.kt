@@ -301,7 +301,7 @@ class CrewService(private val vm: OverloadViewModel) {
         val top = s.ex.mapNotNull { (id, a) -> val v = a.filter(::full); if (v.isEmpty()) null else { val b = v.maxByOrNull(::e1)!!; Triple(TopLift(c.exName(id), b.w!!, b.r!!, if (id in ss.prs) 1 else 0), e1(b), id) } }
             .sortedWith(compareByDescending<Triple<TopLift, Double, String>> { it.first.pr }.thenByDescending { it.second }).take(3).map { it.first }
         // 0.26: Coach's recap for this workout rides along on the post, if it's already written. No extra AI call.
-        val coach = key?.let { vm.ai.store.value.recaps[it] } ?: ""
+        val coach = if (vm.data.value.settings.coachPost27 != false) key?.let { vm.ai.store.value.recaps[it] } ?: "" else ""
         return buildJsonObject {
             put("day", p?.name ?: DN[DAYS.indexOf(s.day).coerceAtLeast(0)]); put("color", p?.let(::colorOf) ?: "red"); put("date", s.date)
             put("min", if (s.start != null && s.end != null) jsRound(elapsed(s, 0) / 6e4) else 0); put("sets", sSets(s)); put("vol", jsRound(sVol(s)))

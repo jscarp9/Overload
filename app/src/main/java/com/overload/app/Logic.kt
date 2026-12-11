@@ -20,12 +20,40 @@ fun fmtN(w: Double): String = if (w % 1.0 == 0.0) w.toLong().toString() else w.t
 
 fun e1(x: SetEntry) = (x.w ?: 0.0) * (1 + (x.r ?: 0) / 30.0)
 fun full(x: SetEntry) = (x.w ?: 0.0) > 0 && (x.r ?: 0) > 0
-fun has(a: List<SetEntry>?) = a?.any { (it.w ?: 0.0) > 0 || (it.r ?: 0) > 0 } == true
+fun timed(x: SetEntry) = (x.t ?: 0.0) > 0
+fun has(a: List<SetEntry>?) = a?.any { (it.w ?: 0.0) > 0 || (it.r ?: 0) > 0 || (it.t ?: 0.0) > 0 } == true
 fun better(a: SetEntry?, b: SetEntry?) =
     a != null && full(a) && b != null && ((a.w!! > (b.w ?: 0.0)) || (a.w == b.w && a.r!! > (b.r ?: 0)))
 
-fun fmtSets(a: List<SetEntry>?) = (a ?: emptyList()).filter(::full).joinToString(", ") { "${fmtN(it.w!!)}×${it.r}" }
+fun fmtSets(a: List<SetEntry>?) = (a ?: emptyList()).filter { full(it) || timed(it) }
+    .joinToString(", ") { if (full(it)) "${fmtN(it.w!!)}×${it.r}" else fmtTime(it.t!!) + if ((it.w ?: 0.0) > 0) " @ ${fmtN(it.w!!)}" else "" }
 fun kfmt(n: Double): String = if (n >= 10000) String.format("%.1fk", n / 1000) else String.format("%,d", n.roundToLong())
+
+// ---------- 0.27.1: timed sets (cardio and holds log time instead of reps) ----------
+val CARDIO29 = Regex("stair|step ?mill|treadmill|bike|cycl|spin|elliptical|rower|rowing machine|erg|walk|run|jog|sprint|jump ?rope|skip|swim|hike|cardio|stepper|arc trainer", RegexOption.IGNORE_CASE)
+val HOLD29 = Regex("plank|wall ?sit|dead ?hang|hang hold|l-sit|hollow hold|farmer|carry|side bridge|isometric|static hold|superman hold", RegexOption.IGNORE_CASE)
+/** Minutes by default for cardio (and anything that isn't a recognized hold); seconds for holds. */
+fun minutesDefault(name: String) = CARDIO29.containsMatchIn(name) || !HOLD29.containsMatchIn(name)
+fun isTimed(id: String, name: String, overrides: Map<String, Int>): Boolean = when (overrides[id]) {
+    1 -> true; 0 -> false; else -> CARDIO29.containsMatchIn(name) || HOLD29.containsMatchIn(name)
+}
+/** m:ss for display (Last lines, posts, summaries) — never shown in the live edit box, see timeRawDigits. */
+fun fmtTime(t: Double): String {
+    val secs = t.roundToInt(); val h = secs / 3600; val m = secs % 3600 / 60; val s = secs % 60
+    return if (h > 0) "$h:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}" else "$m:${s.toString().padStart(2, '0')}"
+}
+/** The raw keypad digits for a stored time, so re-opening a set shows "1230" rather than "12:30". */
+fun timeRawDigits(t: Double): String {
+    val secs = t.roundToInt(); if (secs <= 0) return ""
+    val m = secs / 60; val s = secs % 60
+    return if (m > 0) "$m${s.toString().padStart(2, '0')}" else "$s"
+}
+/** Keypad-style time entry: "15" = 15 min (or 15 sec for a hold), "1230" = 12:30. */
+fun parseTimeDigits(raw: String, minsDefault: Boolean): Double? {
+    val d = raw.filter { it.isDigit() }; if (d.isEmpty()) return null
+    return if (d.length <= 2) { val v = d.toDouble(); if (minsDefault) v * 60 else v }
+    else { val s = d.takeLast(2).toDoubleOrNull() ?: 0.0; val m = d.dropLast(2).toDoubleOrNull() ?: 0.0; m * 60 + minOf(59.0, s) }
+}
 
 fun mins(ms0: Long): String {
     val ms = max(0L, ms0); val m = ms / 60000; val s = ms % 60000 / 1000
@@ -91,7 +119,8 @@ fun sessStats(ss: Sessions, s: Session): SS {
     var sets = 0; var vol = 0.0; val prs = mutableListOf<String>()
     s.ex.forEach { (id, a) ->
         val pb = bestBefore(ss, id, s.date); var hit = false
-        a.forEach { x -> if (full(x)) { sets++; vol += x.w!! * x.r!!; if (pb > 0 && e1(x) > pb) hit = true } }
+        // 0.27.1: timed sets (cardio, holds) count as sets but never add volume, e1RM or PRs
+        a.forEach { x -> if (full(x)) { sets++; vol += x.w!! * x.r!!; if (pb > 0 && e1(x) > pb) hit = true } else if (timed(x)) sets++ }
         if (hit) prs += id
     }
     return SS(sets, vol, prs)

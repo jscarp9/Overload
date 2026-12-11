@@ -17,8 +17,12 @@ val VERSION: String = BuildConfig.VERSION_NAME
  * seenNews doesn't match. It's separate from VERSION because every push makes a new release, and
  * the sheet shouldn't pop up for releases with nothing new to say.
  */
-const val NEWS_ID = 5
+const val NEWS_ID = 6
 val NEWS = listOf(
+    "Log time instead of reps" to "Stair master, treadmill, planks and other timed moves now log time. It switches on by itself for cardio and holds, or tap ⋯ on any exercise → Log time instead of reps. Type 1230 for 12 minutes 30 seconds.",
+    "A real profile" to "Your Profile now shows your progress: rank and what it unlocks next, then vs now, your Big 3 total, strength levels, PRs, this month vs last, recent achievements and the badges you’re closest to.",
+    "Profile settings" to "Customizing moved off the Profile. Tap the gear for plates, themes, pinned medals, bodyweight and which sections show.",
+    "Coach on your profile" to "If Coach is on, you get a short note about your last 30 days once a month.",
     "Selfie posts" to "After a workout, tap Post to crew and add a selfie. Your stats go right on the photo. Only your crew sees it and it stays up for 6 months.",
     "Progress photos" to "Every selfie you post is also kept on your phone in Profile → Progress photos, so you can look back at your progress.",
     "Coach on your posts" to "If Coach wrote a recap for your workout, it shows on your crew post too.",

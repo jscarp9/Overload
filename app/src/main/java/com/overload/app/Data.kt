@@ -24,9 +24,9 @@ data class DayPlan(
     val groups: List<List<Exercise>> = emptyList(), val rest: Int = 90, val color: String? = null
 )
 
-/** One logged set. w/r null = empty box. d = ticked as done. q = reps in reserve. */
+/** One logged set. w/r null = empty box. d = ticked as done. q = reps in reserve. t = time in seconds, for cardio and holds (0.27.1). */
 @Serializable
-data class SetEntry(val w: Double? = null, val r: Int? = null, val q: Int? = null, val d: Boolean = false)
+data class SetEntry(val w: Double? = null, val r: Int? = null, val q: Int? = null, val d: Boolean = false, val t: Double? = null)
 
 @Serializable
 data class Session(
@@ -114,6 +114,11 @@ data class Settings(
     val tap21: Map<String, Int> = emptyMap(),             // "tap to change" hints already used (ban, av)
     val ptip21: Int = 0, val hint24: Int = 0,             // Plan page tips dismissed
     val aiOk: Int = 0, val aiCoach: Boolean? = null, val aiSeen23: Int = 0, // Overload AI permission, coach notes switch
+    // ---- 0.26/0.27 ----
+    val coachPost27: Boolean? = null,                     // show Coach's recap on a crew post
+    val hide28: Map<String, Boolean> = emptyMap(),        // Profile sections hidden from "Show on your profile"
+    // ---- 0.27.1: per-exercise override for timed (cardio/hold) logging. 1 = time, 0 = reps, absent = auto ----
+    val tm29: Map<String, Int> = emptyMap(),
     // ---- cloud sync ----
     val acct: Acct? = null, val schema: Int = 0
 )

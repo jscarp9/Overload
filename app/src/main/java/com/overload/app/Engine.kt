@@ -108,7 +108,7 @@ fun seasonRange(n: Int): Pair<LocalDate, LocalDate> {
     val a = LocalDate.of(y, m + 1, 1); return a to a.plusMonths(3).minusDays(1)
 }
 fun sVol(s: Session) = s.ex.values.sumOf { a -> a.filter(::full).sumOf { it.w!! * it.r!! } }
-fun sSets(s: Session) = s.ex.values.sumOf { a -> a.count(::full) }
+fun sSets(s: Session) = s.ex.values.sumOf { a -> a.count { full(it) || timed(it) } }
 fun plannedSetsFor(d: DayPlan?) = d?.groups?.sumOf { g -> g.sumOf { it.sets } } ?: 0
 fun toMine(v: Double, unit: String?, mine: String) = if (unit == null || unit == mine) v else if (unit == "kg") v * 2.2046 else v / 2.2046
 
@@ -163,8 +163,8 @@ class Ctx(val d: AppData, val cs: CrewState?, val myId: String?, val now: LocalD
     fun exMuscle(id: String) = exMap[id]?.m ?: LIB.firstOrNull { slug(it.name) == id }?.m ?: "Other"
     fun exById(id: String): Exercise? = exMap[id] ?: d.sessions.values.firstNotNullOfOrNull { s -> s.swap.values.firstOrNull { it.id == id } }
 
-    /** Sessions with at least one complete set, oldest first. */
-    val rs: List<Session> by lazy { d.sessions.values.filter { s -> s.ex.values.any { a -> a.any(::full) } }.sortedBy { it.date } }
+    /** Sessions with at least one complete set, oldest first. A timed-only (cardio/hold) session still counts. */
+    val rs: List<Session> by lazy { d.sessions.values.filter { s -> s.ex.values.any { a -> a.any { x -> full(x) || timed(x) } } }.sortedBy { it.date } }
     private val statsCache = HashMap<String, SS>()
     fun stats(s: Session): SS {
         val k = sid(s.date, s.day)
