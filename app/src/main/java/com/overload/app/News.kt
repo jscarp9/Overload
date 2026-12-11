@@ -17,8 +17,11 @@ val VERSION: String = BuildConfig.VERSION_NAME
  * seenNews doesn't match. It's separate from VERSION because every push makes a new release, and
  * the sheet shouldn't pop up for releases with nothing new to say.
  */
-const val NEWS_ID = 7
+const val NEWS_ID = 8
 val NEWS = listOf(
+    "A cleaner Crew" to "Crew is now three tabs: Feed, Board and Chat. Trophies, records, titles, rivals, awards and crew settings moved into the Crew page behind the gear.",
+    "Tidier screens" to "Feed shows one card on top at most. Today and Stats have less on screen, with weekly quests and quest chains tucked into one Quests card.",
+    "Smoother reordering" to "Drag the ≡ handle on any exercise in your plan and you'll feel a tick each time the drop spot changes, with a clear gap showing where it'll land.",
     "The monthly showdown" to "Crew rankings are now monthly. Earn points for every day you train, your sets, PRs and active weeks. Arena → Month shows the board and how many days are left.",
     "Win the month" to "The top lifter on the last day gets a crown and the Champion title for the whole next month, plus a gold cup. 2nd and 3rd get silver and bronze cups.",
     "Month-end reveal" to "On the 1st your crew sees the final podium. The weekly recap is now a monthly recap.",

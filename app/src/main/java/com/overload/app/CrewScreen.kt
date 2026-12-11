@@ -33,16 +33,25 @@ fun CrewScreen(vm: OverloadViewModel, c: Ctx, u: UiState) {
     LaunchedEffect(Unit) { vm.crew.connect() }
     CrewHead17(vm, s)
     val cu = vm.chat.unread()
-    val sub = u.sub["crew"] ?: "feed"
-    SegTabs(listOf("feed" to "Feed", "chat" to "Chat" + if (cu > 0) " (${if (cu > 9) "9+" else cu})" else "", "arena" to "Arena"), sub) { vm.setSub("crew", it) }
+    val sub = (u.sub["crew"] ?: "feed").let { if (it == "arena") "board" else it }
+    SegTabs(listOf("feed" to "Feed", "board" to "Board", "chat" to "Chat" + if (cu > 0) " (${if (cu > 9) "9+" else cu})" else ""), sub) { vm.setSub("crew", it) }
     when (sub) {
         "chat" -> ChatTab(vm, c, s)
+        "board" -> {
+            val mode = if (u.sub["arena"] == "all") "all" else "month"
+            Row(Modifier.padding(bottom = 10.dp).background(ov.card, RoundedCornerShape(12.dp)).padding(3.dp)) {
+                listOf("month" to "Month", "all" to "All-time").forEach { (m, l) -> OvText(l, 13, FontWeight.Bold, if (mode == m) ov.bg else ov.mute,
+                    Modifier.clip(RoundedCornerShape(10.dp)).weight(1f).background(if (mode == m) ov.ink else Color.Transparent).clickable { vm.setSub("arena", m) }.padding(vertical = 8.dp), align = TextAlign.Center) }
+            }
+            Arena(vm, c, s, u)
+        }
         "feed" -> {
             LaunchedEffect(Unit) { vm.monthRevealCheck() }
-            RaidCard(vm, s)
-            LiveStrip(vm)
-            MonthlyRecap(vm, s, c)
-            vm.crew.lastFinished()?.let { lf -> if (!lf.posted) CardButton("📸", "Post your ${c.plan.getOrNull(DAYS.indexOf(lf.day))?.name ?: "workout"}", "Add a selfie and share it with the crew") { vm.openSheet(Sheet.PostWorkout(sid(lf.date, lf.day))) } }
+            // 0.29: one card on top at most — post nudge, else the monthly recap, else the boss raid
+            val toPost = vm.crew.lastFinished()?.takeIf { !it.posted }
+            if (toPost != null) CardButton("📸", "Post your ${c.plan.getOrNull(DAYS.indexOf(toPost.day))?.name ?: "workout"}", "Add a selfie and share it with the crew") { vm.openSheet(Sheet.PostWorkout(sid(toPost.date, toPost.day))) }
+            else if (vm.monthlyRecapDue()) MonthlyRecap(vm, s, c)
+            else RaidCard(vm, s)
             if (s.posts.isEmpty()) OvCard { Sub("No posts yet. Finish a workout and tap Post to crew, or share the code ${s.crew.code} so friends can join.") }
             // 0.17: all "joined the crew" posts collapse into one line
             val posts = s.posts.filter { !vm.blocked(it.by) }
@@ -57,7 +66,6 @@ fun CrewScreen(vm: OverloadViewModel, c: Ctx, u: UiState) {
                 }
             }
         }
-        else -> ArenaTabs(vm, c, s, u) { Arena(vm, c, s, u) }
     }
 }
 
@@ -103,20 +111,6 @@ private fun CrewHead(vm: OverloadViewModel, s: CrewState) {
     }
 }
 
-@Composable
-private fun LiveStrip(vm: OverloadViewModel) {
-    val live by vm.live.collectAsState(); val me = vm.myId()
-    val list = live.filter { (id) -> id != me && vm.crew.member(id) != null }; if (list.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        list.forEach { (id, l) ->
-            Row(Modifier.clip(RoundedCornerShape(18.dp)).background(ov.card).border(1.5.dp, Red.copy(.5f), RoundedCornerShape(18.dp)).clickable { vm.crew.hype(id) }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).background(Red, RoundedCornerShape(4.dp))); Spacer(Modifier.width(6.dp))
-                Column { OvText(vm.crew.member(id)!!.name, 14, FontWeight.Bold); Sub("${l.day} · ${maxOf(1, ((System.currentTimeMillis() - l.start) / 60000).toInt())}m") }
-                Spacer(Modifier.width(6.dp)); OvText("🔥", 18)
-            }
-        }
-    }
-}
 
 
 // ---------- posts ----------
@@ -149,8 +143,7 @@ fun PostBody(c: Ctx, p: Post, preview: Boolean, hideCard: Boolean = false) {
             d.top.forEach { t -> Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 OvText(t.n, 14, modifier = Modifier.weight(1f)); if (t.pr > 0) Chip("PR", Red, Color.White)
                 OvText("${fmtN((toMine(t.w, d.unit, c.unit) * 10).roundToInt() / 10.0)} × ${t.r}", 14, FontWeight.Bold) } }
-            if (d.cmp.isNotEmpty() && !preview) Sub(d.cmp, Modifier.padding(top = 6.dp))
-            if (d.badges.isNotEmpty()) Row(Modifier.padding(top = 6.dp)) { d.badges.forEach { b -> Chip("${b.getOrElse(0) { "" }} ${b.getOrElse(1) { "" }}") } }
+            // 0.29: badge chips and comparison text are hidden on feed cards (the data's still on the post, just quieter)
             // 0.26: Coach's recap for this workout, if there is one
             if (d.coach.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 10.dp).background(Red.copy(.08f), RoundedCornerShape(14.dp)).padding(10.dp)) {
                 OvText("✦", 16, modifier = Modifier.padding(end = 8.dp)); Column { Sub("COACH", color = Red); OvText(d.coach, 14, modifier = Modifier.padding(top = 2.dp)) }
@@ -198,7 +191,7 @@ private fun PostCard(vm: OverloadViewModel, c: Ctx, p: Post, u: UiState) {
                 OvButton("Save", { vm.photo.saveToPhone(photo.pid) }, small = true)
             }
         }
-        if (c.st.roasts) roastLine(p, c.unit)?.let { Sub("🤖 $it", Modifier.padding(top = 6.dp)) }
+        // 0.29: roast lines are hidden on feed cards
         // 0.17: only reactions with counts show, ＋ opens the full row
         val open = u.confirm == "rx${p.id}"
         Row(Modifier.padding(top = 10.dp).horizontalScrollC(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -209,7 +202,7 @@ private fun PostCard(vm: OverloadViewModel, c: Ctx, p: Post, u: UiState) {
                     Row(verticalAlignment = Alignment.CenterVertically) { if (k == "crest") CrestView(cs?.crew?.crest, 0, Modifier.size(16.dp)) else OvText(RE14[k] ?: "🔥", 14); if (a.isNotEmpty()) OvText(" ${a.size}", 14, FontWeight.Bold) } } }
             OvText(if (open) "✕" else "＋", 14, FontWeight.Bold, modifier = Modifier.background(ov.soft, RoundedCornerShape(12.dp)).clickable { vm.setConfirm(if (open) null else "rx${p.id}") }.padding(horizontal = 12.dp, vertical = 7.dp))
             OvText("💬" + if (p.comments.isNotEmpty()) " ${p.comments.size}" else "", 14, FontWeight.Bold, modifier = Modifier.background(ov.soft, RoundedCornerShape(12.dp)).clickable { vm.openSheet(Sheet.Comments(p.id)) }.padding(horizontal = 12.dp, vertical = 7.dp))
-            if (own && p.type == "workout") OvText("🏛", 14, modifier = Modifier.background(ov.soft, RoundedCornerShape(12.dp)).clickable { vm.openSheet(Sheet.HofPost(p.id)) }.padding(horizontal = 10.dp, vertical = 7.dp))
+            if (own && p.type == "workout") OvText("🏛", 11, color = ov.mute, modifier = Modifier.clickable { vm.openSheet(Sheet.HofPost(p.id)) }.padding(horizontal = 6.dp, vertical = 7.dp))
         }
         p.comments.takeLast(2).forEach { cm -> OvText("${vm.crew.member2(cm.by)?.name ?: "?"}  ${cm.text}", 14, modifier = Modifier.padding(top = 6.dp)) }
     }
@@ -223,8 +216,8 @@ private fun MonthPostBodyFor(p: Post) { val vm: OverloadViewModel = androidx.lif
 // ---------- arena ----------
 @Composable
 private fun Arena(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState) {
-    val mode = (u.sub["arena"] ?: "all").let { if (it == "week") "all" else it }
-    if (mode == "month") { MonthBoard(vm, c, s, u); return }
+    val mode = (u.sub["arena"] ?: "month").let { if (it == "week") "month" else it }
+    if (mode != "all") { MonthBoard(vm, c, s, u); return }
     val me = vm.myId()
     val order = vm.crew.arenaOrder(mode).filter { it.profile != null }; val t = vm.crew.titleHolders(); val snap = c.st.arenaSnap?.pos ?: emptyMap()
     if (order.isEmpty()) { OvCard { Sub("Rankings show up once crew members open the app.") }; return }
@@ -261,6 +254,13 @@ private fun Arena(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState) {
             }
         }
     }
+    // 0.29: titles, rivals and the crew challenge moved off the board, into the Crew page
+}
+
+/** Titles, rival and crew challenge: moved off the board (0.29) into the Crew page's "Titles, rivals and awards" section. */
+@Composable
+fun TitlesRivalChallenge(vm: OverloadViewModel, c: Ctx) {
+    val me = vm.myId(); val t = vm.crew.titleHolders()
     OvCard {
         H3("Titles"); Sub("Only one person holds each title. Take it from them this week.")
         vm.crew.titles.chunked(2).forEach { row ->

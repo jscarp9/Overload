@@ -76,78 +76,42 @@ fun NameText(name: String, fx: String, size: Int = 15, founder: Boolean = false,
     else Text(txt, modifier, style = TextStyle(brush = brush, fontSize = size.sp, fontWeight = FontWeight.ExtraBold))
 }
 
-// ============================ CREW HEAD (0.20: stats inside the banner, 0.22: next crew rank) ============================
+// ============================ CREW HEAD (0.29: slim — crest, name, member count, crew rank, live dot, bell, gear) ============================
 @Composable
 fun CrewHead17(vm: OverloadViewModel, s: CrewState) {
-    val c = s.crew; val n = vm.crew.bellUnread(); val live by vm.live.collectAsState(); val R = vm.crew.crewRankInfo(); val S = vm.crew.crewSum(); val own = vm.crew.isOwner()
-    val founded = Instant.ofEpochMilli(if (c.created > 0) c.created else System.currentTimeMillis()).atZone(ZoneId.systemDefault()).toLocalDate()
-    val lv = c.level; val a = crewXpFor(lv); val z = crewXpFor(lv + 1)
-    Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp))) {
-        Scene(c.banner, Modifier.matchParentSize(), c.level, "crew${c.code}")
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.05f), (s.style?.c1?.takeIf { it.isNotEmpty() }?.let { hex(it, .55f) } ?: Color.Black.copy(.6f))))))
-        Row(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            HeadBtn("🔔", n) { vm.openSheet(Sheet.Bell); vm.setSettings { it.copy(bellSeen = System.currentTimeMillis()) } }
-            HeadBtn("⚙", 0) { vm.openSheet(Sheet.CrewSettings) }
-        }
-        Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Row(Modifier.padding(end = 84.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(62.dp).clickable { if (own) vm.openSheet(Sheet.CrestEdit(c.crest ?: Crest())) else vm.openSheet(Sheet.RankUp("crew")) }) { CrestView(c.crest, R.r, Modifier.fillMaxSize(), holEmoji(s)) }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Title(c.name, 24, Color.White)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (c.founders) Chip("★ Founders", hex("#ffd76a"), Color(0xFF14161C))
-                        OvText("Est. ${MON[founded.monthValue - 1]} ${founded.year}", 12, FontWeight.SemiBold, Color.White.copy(.85f))
-                    }
-                    s.style?.motto?.takeIf { it.isNotEmpty() }?.let { OvText("“$it”", 12, FontWeight.SemiBold, Color.White.copy(.9f)) }
+    val c = s.crew; val n = vm.crew.bellUnread(); val live by vm.live.collectAsState(); val R = vm.crew.crewRankInfo()
+    val ln = live.keys.count { vm.crew.member(it) != null }
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(22.dp)).background(ov.card)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(50.dp).clickable { if (vm.crew.isOwner()) vm.openSheet(Sheet.CrestEdit(c.crest ?: Crest())) else vm.openSheet(Sheet.RankUp("crew")) }) { CrestView(c.crest, R.r, Modifier.fillMaxSize(), holEmoji(s)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Title(c.name, 20)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (c.founders) { Chip("★ Founders", hex("#ffd76a"), Color(0xFF14161C)); Spacer(Modifier.width(6.dp)) }
+                    Sub("${s.members.size} member${if (s.members.size == 1) "" else "s"} · ${RANKS[R.r.coerceIn(0, 7)].name} crew" + if (ln > 0) " · $ln training" else "")
                 }
             }
-            Row(Modifier.padding(top = 10.dp).fillMaxWidth().background(Color.Black.copy(.3f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val dot = @Composable { OvText(" · ", 12, FontWeight.Bold, Color.White.copy(.5f)) }
-                OvText("${kfmt(S.vol)} ${vm.unit}", 12, FontWeight.Black, Color.White); dot()
-                OvText("${S.streak} wk streak", 12, FontWeight.Black, Color.White); dot()
-                Row(Modifier.clickable { vm.openSheet(Sheet.RankUp("crew")) }, verticalAlignment = Alignment.CenterVertically) { Emblem(R.r, Modifier.size(18.dp)); OvText(" ${RANKS[R.r].name}", 12, FontWeight.Black, Color.White) }; dot()
-                OvText("Lv $lv", 12, FontWeight.Black, Color.White)
-                Box(Modifier.padding(start = 6.dp).weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(.25f))) {
-                    Box(Modifier.fillMaxWidth(((c.xp - a) / (z - a).coerceAtLeast(1)).toFloat().coerceIn(0f, 1f)).fillMaxHeight().background(Green)) }
-            }
-            val ln = live.keys.count { vm.crew.member(it) != null }
-            if (ln > 0) Row(Modifier.padding(top = 8.dp).background(Color.Black.copy(.35f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).background(Red, CircleShape)); Spacer(Modifier.width(6.dp)); OvText("$ln training now", 12, FontWeight.Bold, Color.White) }
-            if (R.nx != null) { val near = R.nx - R.pts <= 100
-                Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(.35f))
-                    .then(if (near) Modifier.border(1.dp, hex("#e8b923", .7f), RoundedCornerShape(12.dp)) else Modifier)
-                    .clickable { vm.openSheet(Sheet.RankUp("crew")) }.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OvText("Next: ", 12, FontWeight.SemiBold, Color.White.copy(.85f)); OvText(RANKS[R.r + 1].name, 12, FontWeight.Black, Color.White)
-                    Box(Modifier.padding(horizontal = 8.dp).weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(.2f))) {
-                        Box(Modifier.fillMaxWidth(R.frac.toFloat().coerceIn(0f, 1f)).fillMaxHeight().background(hex("#e8b923"))) }
-                    OvText("${loc(R.nx - R.pts)} pts · How?", 12, FontWeight.Bold, Color.White.copy(.9f)) }
-            }
+            Spacer(Modifier.width(6.dp))
+            HeadBtn("🔔", n) { vm.openSheet(Sheet.Bell); vm.setSettings { it.copy(bellSeen = System.currentTimeMillis()) } }
+            Spacer(Modifier.width(6.dp))
+            HeadBtn("⚙", 0) { vm.openSheet(Sheet.CrewPage) }
+        }
+        if (R.nx != null) Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ov.soft)
+            .clickable { vm.openSheet(Sheet.RankUp("crew")) }.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            OvText("Next: ", 12, FontWeight.SemiBold, ov.mute); OvText(RANKS[R.r + 1].name, 12, FontWeight.Black)
+            Box(Modifier.padding(horizontal = 8.dp).weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(ov.line)) {
+                Box(Modifier.fillMaxWidth(R.frac.toFloat().coerceIn(0f, 1f)).fillMaxHeight().background(hex("#d9b45f"))) }
+            OvText("${loc(R.nx - R.pts)} pts · How?", 12, FontWeight.Bold, ov.mute)
         }
     }
 }
 @Composable private fun HeadBtn(icon: String, n: Int, onClick: () -> Unit) =
-    Box(Modifier.size(38.dp).background(Color.Black.copy(.35f), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        OvText(icon, 17, color = Color.White); if (n > 0) OvText(if (n > 9) "9+" else "$n", 10, FontWeight.Black, Color.White, Modifier.align(Alignment.TopEnd).background(Red, RoundedCornerShape(8.dp)).padding(horizontal = 4.dp))
+    Box(Modifier.size(38.dp).background(ov.soft, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        OvText(icon, 17, color = ov.ink); if (n > 0) OvText(if (n > 9) "9+" else "$n", 10, FontWeight.Black, Color.White, Modifier.align(Alignment.TopEnd).background(Red, RoundedCornerShape(8.dp)).padding(horizontal = 4.dp))
     }
 
-// ============================ ARENA (0.17: one row of tabs) ============================
-@Composable
-fun ArenaTabs(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState, ranks: @Composable () -> Unit) {
-    val k = u.sub["arena2"] ?: "rank"; val mode = (u.sub["arena"] ?: "all").let { if (it == "lifts" || it == "week") "all" else it }
-    Chips(listOf("rank" to "Rankings", "tro" to "Trophies", "rec" to "Records", "fun" to "Awards"), k) { vm.setSub("arena2", it) }
-    when (k) {
-        "rank" -> { Row(Modifier.padding(bottom = 10.dp).background(ov.card, RoundedCornerShape(12.dp)).padding(3.dp)) {
-                listOf("all" to "All-time", "month" to "Month").forEach { (m, l) -> OvText(l, 13, FontWeight.Bold, if (mode == m) ov.bg else ov.mute,
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(if (mode == m) ov.ink else Color.Transparent).clickable { vm.setSub("arena", m) }.padding(horizontal = 14.dp, vertical = 6.dp)) } }
-            ranks() }
-        "tro" -> { TrophyCase(vm, s); RaidWins(s); HallOfFame(vm, s); CrewCardButton(vm, s) }
-        "rec" -> { CrewRecords(vm, c); SeasonWall(vm, s, c) }
-        else -> JokeAwards(vm, s)
-    }
-}
-
-/** Horizontal chips (Arena tabs, plate categories, badge tabs). */
+/** Horizontal chips (plate categories, badge tabs). */
 @Composable
 fun Chips(opts: List<Pair<String, String>>, cur: String, onPick: (String) -> Unit) =
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).horizontalScrollC(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -239,12 +203,6 @@ fun HallOfFame(vm: OverloadViewModel, s: CrewState) = OvCard {
             Sub(x.text + (x.data?.let { " · ${it.day} ${if (it.vol > 0) kfmt(toMine(it.vol, it.unit, vm.unit)) + " " + vm.unit else ""}" } ?: "")) }
         if (own) OvText("✕", 16, color = ov.mute, modifier = Modifier.clickable { vm.crew.hofRemove(x.id) }.padding(6.dp))
     } }
-}
-
-@Composable
-fun CrewCardButton(vm: OverloadViewModel, s: CrewState) {
-    val ctx = LocalContext.current
-    OvButton("📸 Share crew card", { shareCrewCard(ctx, vm, s) }, Modifier.padding(bottom = 14.dp), wide = true)
 }
 
 // ============================ BOSS RAID (0.15) ============================

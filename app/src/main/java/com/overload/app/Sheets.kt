@@ -63,6 +63,9 @@ sealed class Sheet {
     object ProfileSettings : Sheet()                             // gear on the Profile: edit, bodyweight, show/hide, more
     // ---- 0.28 ----
     data class MonthReveal(val mo: String) : Sheet()             // monthly showdown final podium
+    // ---- 0.29 ----
+    object CrewPage : Sheet()                                    // gear on the crew head: everything that used to crowd the tabs
+    data class CrewSection(val sec: String) : Sheet()             // "tro" | "rec" | "fun" inside the Crew page
 }
 
 /** Full-screen rank-up moment. */

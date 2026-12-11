@@ -29,7 +29,7 @@ fun SmartCard(vm: OverloadViewModel, c: Ctx, u: UiState) {
     c.st.goals.filter { it.doneAt == null }.forEach { g -> if (c.goalInfo(g).status == "behind") list += Triple("stats", "🎯", "${c.exName(g.ex)} ${fmtN(g.w)} is behind pace" to "Open Goals to see your projection") }
     if (c.feat("quests") && c.st.chains.isNotEmpty()) c.chains().first.firstOrNull()?.let { q -> q.steps.firstOrNull { !it.done }?.let { n -> list += Triple("stats", "🗺️", "Road to ${q.m}: next step" to "${q.name} ${n.w}×${n.r}") } }
     if (crewOn) vm.crew.chalProgress()?.let { cp -> if (cp.cur < cp.target) list += Triple("crew", "🏁", cp.title to "${loc(cp.cur)} of ${loc(cp.target)} as a crew") }
-    if (c.feat("season") && e.lvl < 30) list += Triple("rank", "🎖️", "Season level ${e.lvl}" to "${200 - e.xp % 200} XP to level ${e.lvl + 1}")
+    // 0.29: the Season level card is gone from Today (still on the Profile rank card)
     val x = list.firstOrNull() ?: return
     CardButton(x.second, x.third.first, x.third.second) {
         when (x.first) {
@@ -94,15 +94,35 @@ fun ChallengesCard(vm: OverloadViewModel, c: Ctx, u: UiState) {
 }
 
 // ============================ STATS ============================
+/** 0.29: weekly quests and quest chains folded into one card. */
 @Composable
 fun QuestsCard(c: Ctx) {
-    val q = c.weekQuests(today())
+    val q = c.weekQuests(today()); val chains = if (c.feat("quests")) c.chains().first else emptyList()
+    if (q.isEmpty() && chains.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
     OvCard {
-        Row(verticalAlignment = Alignment.CenterVertically) { H3("Weekly quests", Modifier.weight(1f)); Sub("${q.count { it.done }}/3 · resets Monday") }
-        q.forEach { x -> Column(Modifier.padding(top = 8.dp)) {
-            Row { OvText((if (x.done) "✅ " else "🎯 ") + x.t, 14, FontWeight.SemiBold, modifier = Modifier.weight(1f)); OvText("${loc(x.c)}/${loc(x.n)}", 14, FontWeight.ExtraBold) }
-            Bar(x.c / x.n, if (x.done) Green else Blue, Modifier.padding(top = 4.dp))
-        } }
+        Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+            H3("Quests", Modifier.weight(1f)); Sub("${q.count { it.done }}/${q.size} weekly · ${chains.size} chain${if (chains.size == 1) "" else "s"}"); OvText(if (open) "︿" else "﹀", 14, color = ov.mute, modifier = Modifier.padding(start = 6.dp))
+        }
+        if (open) {
+            if (q.isNotEmpty()) { Sub("Weekly quests · resets Monday", Modifier.padding(top = 10.dp))
+                q.forEach { x -> Column(Modifier.padding(top = 8.dp)) {
+                    Row { OvText((if (x.done) "✅ " else "🎯 ") + x.t, 14, FontWeight.SemiBold, modifier = Modifier.weight(1f)); OvText("${loc(x.c)}/${loc(x.n)}", 14, FontWeight.ExtraBold) }
+                    Bar(x.c / x.n, if (x.done) Green else Blue, Modifier.padding(top = 4.dp))
+                } } }
+            if (chains.isNotEmpty()) { Sub("Quest chains · ${c.st.chainsDone.size} done", Modifier.padding(top = 14.dp))
+                chains.forEach { ch -> Column(Modifier.padding(top = 8.dp)) {
+                    OvText("🗺️ Road to ${ch.m} · ${ch.name}", 15, FontWeight.Bold)
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ch.steps.forEachIndexed { i, st ->
+                            if (i > 0) OvText(" › ", 14, color = ov.mute)
+                            Row(Modifier.background(if (st.done) Green.copy(.15f) else ov.soft, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OvText(if (st.done) "✓" else "${i + 1}", 12, FontWeight.Black, if (st.done) Green else ov.mute); Spacer(Modifier.width(4.dp)); OvText("${st.w}×${st.r}", 13, FontWeight.Bold)
+                            }
+                        }
+                    }
+                } } }
+        }
     }
 }
 
@@ -125,26 +145,6 @@ fun GoalsCard(vm: OverloadViewModel, c: Ctx) {
                     inf.status == "behind" -> "Behind pace · projected ${fmt(inf.proj!!)}"; else -> "Not enough recent data to project yet. Keep logging" })
             }
         }
-    }
-}
-
-@Composable
-fun ChainsCard(c: Ctx) {
-    if (!c.feat("quests")) return
-    val list = c.chains().first; if (list.isEmpty()) return
-    OvCard {
-        Row(verticalAlignment = Alignment.CenterVertically) { H3("Quest chains", Modifier.weight(1f)); Sub("${c.st.chainsDone.size} done") }
-        list.forEach { ch -> Column(Modifier.padding(top = 8.dp)) {
-            OvText("🗺️ Road to ${ch.m} · ${ch.name}", 15, FontWeight.Bold)
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                ch.steps.forEachIndexed { i, st ->
-                    if (i > 0) OvText(" › ", 14, color = ov.mute)
-                    Row(Modifier.background(if (st.done) Green.copy(.15f) else ov.soft, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OvText(if (st.done) "✓" else "${i + 1}", 12, FontWeight.Black, if (st.done) Green else ov.mute); Spacer(Modifier.width(4.dp)); OvText("${st.w}×${st.r}", 13, FontWeight.Bold)
-                    }
-                }
-            }
-        } }
     }
 }
 

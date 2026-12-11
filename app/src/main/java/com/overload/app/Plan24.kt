@@ -152,18 +152,24 @@ private fun PlanList(vm: OverloadViewModel, di: Int, day: DayPlan) {
     var drag by remember(di) { mutableStateOf<Pair<Int, Int>?>(null) }; var dy by remember(di) { mutableStateOf(0f) }; var startY by remember(di) { mutableStateOf(0f) }
     fun target(): Int { val y = startY + dy; val keys = (0 until G.size).mapNotNull { i -> bounds[i]?.let { i to it } }; return keys.firstOrNull { (_, r) -> y < r.top + r.height / 2 }?.first ?: G.size }
     val k = if (drag != null) target() else -1
+    // 0.29.2: a small buzz each time the drop spot changes, so you can feel it land without watching
+    LaunchedEffect(k) { if (drag != null && k >= 0) vm.haptic("tap") }
+    val dragging = drag != null
+    val linkAlpha by androidx.compose.animation.core.animateFloatAsState(if (dragging) 0f else 1f, label = "lk")
     G.forEachIndexed { gi, g ->
+        // 0.29.2: the gap opens wider (instead of a thin line) so you can see exactly where it'll land
+        val gap by androidx.compose.animation.core.animateDpAsState(if (k == gi) 44.dp else 0.dp, label = "gap")
         if (gi > 0) { val a = G[gi - 1]
-            Box(Modifier.fillMaxWidth().height(if (a.size + g.size <= 3) 26.dp else 10.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height((if (a.size + g.size <= 3) 26.dp else 10.dp) + gap), contentAlignment = Alignment.Center) {
                 if (k == gi) Box(Modifier.fillMaxWidth().height(3.dp).background(SS_GOLD, RoundedCornerShape(2.dp)))
-                else if (a.size + g.size <= 3) LinkBtn(false) { vm.pair24(di, gi - 1) } } }
-        else if (k == 0) Box(Modifier.fillMaxWidth().padding(bottom = 4.dp).height(3.dp).background(SS_GOLD, RoundedCornerShape(2.dp)))
+                else if (a.size + g.size <= 3) LinkBtn(false, Modifier.graphicsLayer { alpha = linkAlpha }) { vm.pair24(di, gi - 1) } } }
+        else if (gap > 0.dp) Box(Modifier.fillMaxWidth().height(gap)) { Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(3.dp).background(SS_GOLD, RoundedCornerShape(2.dp))) }
         val ss = g.size > 1
         Column(Modifier.fillMaxWidth().onGloballyPositioned { bounds[gi] = it.boundsInRoot() }
             .then(if (ss) Modifier.clip(RoundedCornerShape(20.dp)).border(1.5.dp, SS_GOLD.copy(.55f), RoundedCornerShape(20.dp)).background(SS_GOLD.copy(.06f)).padding(6.dp) else Modifier)) {
             if (ss) OvText("SUPERSET", 11, FontWeight.ExtraBold, SS_GOLD, Modifier.padding(start = 8.dp, bottom = 4.dp))
             g.forEachIndexed { ei, e ->
-                if (ei > 0) Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) { LinkBtn(true) { vm.unpair24(di, gi, ei - 1) } }
+                if (ei > 0) Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) { LinkBtn(true, Modifier.graphicsLayer { alpha = linkAlpha }) { vm.unpair24(di, gi, ei - 1) } }
                 val me = drag == gi to ei
                 Row24(vm, di, gi, ei, e, Modifier.zIndex(if (me) 1f else 0f).graphicsLayer { translationY = if (me) dy else 0f; shadowElevation = if (me) 12f else 0f },
                     onDragStart = { y -> drag = gi to ei; dy = 0f; startY = y; vm.haptic("tap") }, onDrag = { dy += it },
@@ -171,11 +177,11 @@ private fun PlanList(vm: OverloadViewModel, di: Int, day: DayPlan) {
             }
         }
     }
-    if (k == G.size && G.isNotEmpty()) Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(3.dp).background(SS_GOLD, RoundedCornerShape(2.dp)))
+    if (k == G.size && G.isNotEmpty()) Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(44.dp)) { Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).height(3.dp).background(SS_GOLD, RoundedCornerShape(2.dp))) }
 }
 
-@Composable private fun LinkBtn(on: Boolean, onClick: () -> Unit) =
-    Box(Modifier.size(28.dp).clip(CircleShape).background(if (on) SS_GOLD else ov.soft).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+@Composable private fun LinkBtn(on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Box(modifier.size(28.dp).clip(CircleShape).background(if (on) SS_GOLD else ov.soft).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         OvText("🔗", 13, modifier = Modifier.graphicsLayer { alpha = if (on) 1f else .5f }) }
 
 @Composable

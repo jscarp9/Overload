@@ -92,7 +92,7 @@ fun App(vm: OverloadViewModel) {
                             "crew" -> CrewScreen(vm, c, u)
                             "stats" -> {
                                 SegTabs(listOf("ov" to "Overview", "lifts" to "Lifts"), u.sub["stats"] ?: "ov") { vm.setSub("stats", it) }
-                                if (u.sub["stats"] == "lifts") ProgressScreen(vm, d, u) else { GoalsCard(vm, c); ChainsCard(c); StatsScreen(vm, d) }
+                                if (u.sub["stats"] == "lifts") ProgressScreen(vm, d, u) else StatsScreen(vm, c, d)
                             }
                             else -> {
                                 SegTabs(listOf("plan" to "Plan", "notes" to "Notes"), u.sub["plan"] ?: "plan") { vm.setSub("plan", it) }
@@ -265,5 +265,7 @@ private fun ColumnScope.SheetBody(vm: OverloadViewModel, c: Ctx, u: UiState, sh:
         Sheet.PhotoLibrary -> PhotoLibrarySheet(vm)
         Sheet.ProfileSettings -> ProfileSettingsSheet(vm, c)
         is Sheet.MonthReveal -> MonthRevealSheet(vm, sh.mo)
+        Sheet.CrewPage -> CrewPageSheet(vm, c)
+        is Sheet.CrewSection -> CrewSectionSheet(vm, c, sh.sec)
     }
 }

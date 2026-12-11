@@ -34,9 +34,8 @@ fun TodayScreen(vm: OverloadViewModel, d: AppData, u: UiState, now: Long) {
     val col = colorOf(day)
     val c by vm.engCtx.collectAsState()
     Column(Modifier.fillMaxWidth()) {
+        // 0.29: Year in review stays on the Profile in December, not here
         SmartCard(vm, c, u)
-        if (LocalDate.now().monthValue == 12 && c.st.yirSeen != LocalDate.now().year && c.rs.isNotEmpty())
-            CardButton("🎬", "Your ${LocalDate.now().year} Year in review is here", "Tap to watch it") { vm.openYear(true) }
         Rack(vm, d, u)
         Hero17(vm, c, d, u, day, s, groups, now)
         GroupBar(vm, now)
@@ -397,7 +396,8 @@ fun ExercisePicker(vm: OverloadViewModel, p: Picker) {
             Column {
                 TextBox(q, { q = it }, "Search 60+ exercises or type your own")
                 Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // 0.29.2: a fixed height, so the dialog doesn't resize while you type
+                LazyColumn(Modifier.height(320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (ql.isNotEmpty() && LIB.none { it.name.lowercase() == ql })
                         item { PickRow("Add “${q.trim()}”", "Custom") { vm.pickExercise(q.trim(), "Other", 8, 12) } }
                     items(list) { PickRow(it.name, "${it.m} · ${it.lo}–${it.hi}") { vm.pickExercise(it.name, it.m, it.lo, it.hi) } }

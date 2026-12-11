@@ -144,7 +144,7 @@ private fun LineChart(pts: List<Pt>, c: Color, modifier: Modifier) = Canvas(modi
 
 // ============================ STATS ============================
 @Composable
-fun StatsScreen(vm: OverloadViewModel, d: AppData) {
+fun StatsScreen(vm: OverloadViewModel, c: Ctx, d: AppData) {
     val today = LocalDate.now(); val unit = d.settings.unit; val wd = weekDates(today); val w = weekAgg(d, wd)
     Title("Stats"); Sub("This week · ${MON[wd[0].monthValue - 1]} ${wd[0].dayOfMonth} to ${MON[wd[6].monthValue - 1]} ${wd[6].dayOfMonth}")
     Spacer(Modifier.height(10.dp))
@@ -152,43 +152,23 @@ fun StatsScreen(vm: OverloadViewModel, d: AppData) {
         Tile("${w.done}/${w.planned}", "Sessions", Modifier.weight(1f)); Tile("${w.sets}", "Hard sets", Modifier.weight(1f))
         Tile(kfmt(w.vol), "$unit moved", Modifier.weight(1f)); Tile("${w.prs}", "PRs", Modifier.weight(1f), if (w.prs > 0) Red else ov.ink)
     }
-    Spacer(Modifier.height(12.dp))
-    QuestsCard(vm.engCtx.collectAsState().value)
     if (w.avg > 0) Sub("Average workout this week: ${mins(w.avg)}", Modifier.padding(top = 2.dp))
     Spacer(Modifier.height(10.dp))
+    // 0.29: weekly quests and quest chains in one card
+    QuestsCard(c)
 
-    // sets by muscle
-    val a = wd[0].toString(); val b = wd[6].toString()
-    val done = HashMap<String, Int>(); val planned = HashMap<String, Int>()
-    d.sessions.values.filter { it.date in a..b }.forEach { s -> s.ex.forEach { (id, l) -> val k = vm.exMuscle(id, d); done[k] = (done[k] ?: 0) + l.count(::full) } }
-    d.plan?.forEach { day -> day.groups.forEach { gr -> gr.forEach { planned[it.m] = (planned[it.m] ?: 0) + it.sets } } }
-    val keys = MUSCLES.filter { (planned[it] ?: 0) > 0 || (done[it] ?: 0) > 0 }
-    val mx = max(1, keys.maxOfOrNull { max(planned[it] ?: 0, done[it] ?: 0) } ?: 1)
-    OvCard {
-        Title("Sets by muscle", 20); Sub("Logged this week against what your plan calls for.")
-        if (keys.isEmpty()) Sub("Add exercises to your plan to see this.")
-        keys.forEach { k ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                OvText(k, 14, FontWeight.SemiBold, modifier = Modifier.width(96.dp))
-                Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(ov.soft)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth((done[k] ?: 0) / mx.toFloat()).background(muscleColor(k), RoundedCornerShape(6.dp)))
-                }
-                OvText("${done[k] ?: 0}/${planned[k] ?: 0}", 14, FontWeight.Bold, modifier = Modifier.width(52.dp).padding(start = 8.dp))
-            }
-        }
-    }
-
-    // weekly volume
+    // 0.29: weekly volume, then consistency, then sets by muscle, then PR board, then Goals
     val wk = (7 downTo 0).map { i -> val ws = weekDates(wd[0].minusWeeks(i.toLong())); ws[0] to weekAgg(d, ws) }
     val vmax = max(1.0, wk.maxOf { it.second.vol })
     OvCard {
-        Title("Weekly volume", 20); Sub("Total $unit moved, last 8 weeks. This week in blue.")
+        Title("Weekly volume", 20); Sub("Total $unit moved, last 8 weeks. This week in gold.")
         Row(Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             wk.forEachIndexed { i, (start, agg) ->
                 Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                     Sub(if (agg.vol > 0) kfmt(agg.vol) else "")
                     Box(Modifier.fillMaxWidth().fillMaxHeight(max(.03f, (agg.vol / vmax).toFloat() * .72f))
-                        .background(if (i == 7) Blue else Red, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp)))
+                        .background(if (i == 7) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(hex("#f2d68e"), hex("#c9a04a"))) else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(hex("#d9b45f", .35f), hex("#d9b45f", .35f))),
+                            RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp)))
                     Sub(md(start))
                 }
             }
@@ -216,14 +196,37 @@ fun StatsScreen(vm: OverloadViewModel, d: AppData) {
         }
     }
 
-    // PR board
+    // sets by muscle
+    val a = wd[0].toString(); val b = wd[6].toString()
+    val done = HashMap<String, Int>(); val planned = HashMap<String, Int>()
+    d.sessions.values.filter { it.date in a..b }.forEach { s -> s.ex.forEach { (id, l) -> val k = vm.exMuscle(id, d); done[k] = (done[k] ?: 0) + l.count(::full) } }
+    d.plan?.forEach { day -> day.groups.forEach { gr -> gr.forEach { planned[it.m] = (planned[it.m] ?: 0) + it.sets } } }
+    val keys = MUSCLES.filter { (planned[it] ?: 0) > 0 || (done[it] ?: 0) > 0 }
+    val mx = max(1, keys.maxOfOrNull { max(planned[it] ?: 0, done[it] ?: 0) } ?: 1)
+    OvCard {
+        Title("Sets by muscle", 20); Sub("Logged this week against what your plan calls for.")
+        if (keys.isEmpty()) Sub("Add exercises to your plan to see this.")
+        keys.forEach { k ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                OvText(k, 14, FontWeight.SemiBold, modifier = Modifier.width(96.dp))
+                Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(ov.soft)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth((done[k] ?: 0) / mx.toFloat()).background(muscleColor(k), RoundedCornerShape(6.dp)))
+                }
+                OvText("${done[k] ?: 0}/${planned[k] ?: 0}", 14, FontWeight.Bold, modifier = Modifier.width(52.dp).padding(start = 8.dp))
+            }
+        }
+    }
+
+    // PR board: top 8, with "Show all"
     class Pr(val id: String, val best: SetEntry, val date: String)
-    val prs = vm.allIds(d).mapNotNull { id ->
+    val allPrs = vm.allIds(d).mapNotNull { id ->
         var best: SetEntry? = null; var bd = ""
         d.sessions.values.forEach { s -> (s.ex[id] ?: emptyList()).filter(::full).forEach { x -> if (best == null || e1(x) > e1(best!!)) { best = x; bd = s.date } } }
         best?.let { Pr(id, it, bd) }
     }.sortedByDescending { e1(it.best) }
     val wk7 = today.minusDays(7).toString()
+    var showAllPrs by remember { mutableStateOf(false) }
+    val prs = if (showAllPrs) allPrs else allPrs.take(8)
     OvCard {
         Title("PR board", 20); Sub("Best estimated max for every lift.")
         if (prs.isEmpty()) Sub("Log a session to start your board.")
@@ -237,7 +240,10 @@ fun StatsScreen(vm: OverloadViewModel, d: AppData) {
                 Title("${e1(p.best).roundToInt()}", 24)
             }
         }
+        if (!showAllPrs && allPrs.size > 8) OvButton("Show all ${allPrs.size}", { showAllPrs = true }, Modifier.padding(top = 10.dp), small = true)
     }
+
+    GoalsCard(vm, c)
 }
 
 // ============================ NOTES ============================
