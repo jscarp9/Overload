@@ -123,7 +123,8 @@ data class MemberProfile(
 data class Post(
     val id: String, val by: String = "", val ts: Long = 0, val type: String = "workout", val cap: String = "",
     val data: PostData = PostData(), val reacts: Map<String, List<String>> = emptyMap(), val comments: List<Comment> = emptyList(),
-    val photo: PhotoRef? = null  // 0.26: a selfie added to a workout post
+    val photo: PhotoRef? = null,  // 0.26: a selfie added to a workout post
+    val k: String = ""            // 0.30: the session this post is for; posting the same key again updates it instead of duplicating
 )
 
 /** A selfie on a crew post. pid identifies it on the server; exp is when it leaves the feed (6 months). */

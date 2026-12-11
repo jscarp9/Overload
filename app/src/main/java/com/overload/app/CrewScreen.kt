@@ -47,12 +47,13 @@ fun CrewScreen(vm: OverloadViewModel, c: Ctx, u: UiState) {
         }
         "feed" -> {
             LaunchedEffect(Unit) { vm.monthRevealCheck() }
-            // 0.29: one card on top at most — post nudge, else the monthly recap, else the boss raid
-            val toPost = vm.crew.lastFinished()?.takeIf { !it.posted }
-            if (toPost != null) CardButton("📸", "Post your ${c.plan.getOrNull(DAYS.indexOf(toPost.day))?.name ?: "workout"}", "Add a selfie and share it with the crew") { vm.openSheet(Sheet.PostWorkout(sid(toPost.date, toPost.day))) }
+            // 0.29/0.30: one card on top at most. Every workout is already in the feed on its own, so the
+            // nudge now just offers to add a caption or selfie to it, else the monthly recap, else the boss raid
+            val toPost = vm.crew.lastFinished()?.takeIf { !it.pcap }
+            if (toPost != null) CardButton("📸", "Add a selfie to your ${c.plan.getOrNull(DAYS.indexOf(toPost.day))?.name ?: "workout"}", "It's already in the feed. Add a photo or caption") { vm.openSheet(Sheet.PostWorkout(sid(toPost.date, toPost.day))) }
             else if (vm.monthlyRecapDue()) MonthlyRecap(vm, s, c)
             else RaidCard(vm, s)
-            if (s.posts.isEmpty()) OvCard { Sub("No posts yet. Finish a workout and tap Post to crew, or share the code ${s.crew.code} so friends can join.") }
+            if (s.posts.isEmpty()) OvCard { Sub("No posts yet. Finish a workout and it'll show up here, or share the code ${s.crew.code} so friends can join.") }
             // 0.17: all "joined the crew" posts collapse into one line
             val posts = s.posts.filter { !vm.blocked(it.by) }
             val joins = posts.filter { it.type == "join" }; var joinShown = false

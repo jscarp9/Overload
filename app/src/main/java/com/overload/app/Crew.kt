@@ -196,15 +196,17 @@ class CrewService(private val vm: OverloadViewModel) {
         vm.crewState.update { cs -> cs?.copy(posts = cs.posts.filter { it.id != id }) }
         fire("delete", buildJsonObject { put("post", id) })
     }
+    /** 0.30: the workout's already in the feed (sent on its own) — this adds a caption or selfie to that same post, keyed by session. */
     fun postWorkout(key: String, cap: String, photo: PhotoRef? = null, done: () -> Unit) {
         val s = vm.data.value.sessions[key] ?: return
         scope.launch {
             val pd = postData(s, key)
-            val r = call("post", buildJsonObject { put("post", buildJsonObject { put("type", "workout"); put("cap", cap.trim()); put("data", pd)
+            val r = call("post", buildJsonObject { put("post", buildJsonObject { put("type", "workout"); put("cap", cap.trim()); put("data", pd); put("k", key)
                 photo?.let { put("photo", buildJsonObject { put("pid", it.pid); put("exp", it.exp) }) } }) })
             done()
             if (r.err != null) { vm.toast("Could not post. Check your connection"); return@launch }
-            vm.update { d -> d.copy(sessions = d.sessions + (key to (d.sessions[key] ?: s).copy(posted = true))) }
+            vm.update { d -> d.copy(sessions = d.sessions + (key to (d.sessions[key] ?: s).copy(posted = true, pcap = true))) }
+            vm.setSettings { it.copy(ap30 = it.ap30 + (key to sig30(s, vm.unit))) }
             if (photo != null) vm.photo.record(photo.pid, s.date, pd["day"]?.jsonPrimitive?.contentOrNull ?: "", photo.exp)
             vm.closeSheet(); vm.ui.update { it.copy(tab = "crew", sub = it.sub + ("crew" to "feed")) }; vm.toast(if (photo != null) "Posted with your photo" else "Posted to your crew 📣")
         }

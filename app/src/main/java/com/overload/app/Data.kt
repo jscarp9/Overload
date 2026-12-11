@@ -40,7 +40,8 @@ data class Session(
     val hr: HeartRate? = null,
     val skips: Int = 0,                               // rest timer stopped early (Rest Timer Rebel)
     val prShown: Map<String, Int> = emptyMap(),       // PR celebrated once per exercise
-    val posted: Boolean = false,                      // shared to the crew feed
+    val posted: Boolean = false,                      // shared to the crew feed (0.30: now goes up on its own; see Settings.ap30)
+    val pcap: Boolean = false,                        // 0.30: a caption or selfie was added to the auto-post
     @SerialName("_t") val syncT: Long? = null,        // cloud sync: last change time
     @SerialName("_xt") val syncXt: Map<String, Long>? = null // cloud sync: per-exercise change times
 )
@@ -121,6 +122,8 @@ data class Settings(
     val tm29: Map<String, Int> = emptyMap(),
     // ---- 0.28: monthly showdown. recapSeen now holds "code:month"; mrevSeen28 is the month-end reveal already shown ----
     val mrevSeen28: String? = null,
+    // ---- 0.30: every finished workout posts on its own. Session key -> a signature of its sets (or "manual" for workouts posted by hand before this existed) ----
+    val ap30: Map<String, String> = emptyMap(),
     // ---- cloud sync ----
     val acct: Acct? = null, val schema: Int = 0
 )

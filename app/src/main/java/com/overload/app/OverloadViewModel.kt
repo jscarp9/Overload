@@ -91,6 +91,7 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
     val chat by lazy { ChatService(this) }
     val ai by lazy { AiService(this) }
     val photo by lazy { PhotoService(this) }
+    val ap30 by lazy { Ap30Service(this) }
     val dash = MutableStateFlow<JsonObject?>(null)
 
     init {
@@ -107,7 +108,7 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
             val d = data.value
             if (d.plan != null && d.settings.seen == null) checkUnlocks()
             if (d.plan != null && !ui.value.news && !weekReport()) checkUnlocks()
-            crew.start(); sync.start(); ai.start()
+            crew.start(); sync.start(); ai.start(); ap30.start()
             // 0.20: the old founder banners became space scenes
             data.value.settings.look["pbanner"]?.let { b -> OLDF20[b]?.let { nb -> setSettings { it.copy(look = it.look + ("pbanner" to nb)) } } }
         }
@@ -654,6 +655,7 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
         }
         restStop(); crew.liveEnd(); haptic("success")
         later(400) { checkUnlocks() }
+        later(1500) { ap30.sync() }
     }
     fun resetWorkout() { editSession { it.copy(start = null, end = null, pauseAt = null, paused = 0) }; say("Workout clock reset") }
     fun reopen() = editSession { s -> if (s.end != null) s.copy(pauseAt = s.end, end = null) else s }
@@ -701,7 +703,7 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
         RestAlerts.schedule(appCtx, r.endAt, r.next); alertPending = true
     }
     fun onForeground() {
-        crew.onForeground(); sync.onForeground(); statsPing()
+        crew.onForeground(); sync.onForeground(); statsPing(); later(1200) { ap30.sync() }
         if (!alertPending) return
         alertPending = false; RestAlerts.cancel(appCtx)
         // rest ended while away: the notification already pinged, so don't beep again on return

@@ -23,7 +23,7 @@ fun SmartCard(vm: OverloadViewModel, c: Ctx, u: UiState) {
     val e = c.eng; val me = vm.myId(); val live by vm.live.collectAsState(); val crewOn = vm.crew.on
     val list = mutableListOf<Triple<String, String, Pair<String, String>>>()
     live.entries.firstOrNull { it.key != me && vm.crew.member(it.key) != null }?.let { (id, l) -> list += Triple("crew", "🔥", "${vm.crew.member(id)!!.name} is lifting right now" to "${l.day} · tap to send some hype") }
-    if (crewOn) vm.crew.lastFinished()?.let { if (!it.posted) list += Triple("post", "📣", "Post your workout to the crew" to "Share your muscle map and stats") }
+    // 0.30: every workout goes into the feed on its own now, so there's no "Post to crew" nudge here
     e.trial?.let { t -> list += Triple("rank", "⚔️", "Promotion trial: ${RANKS[t.tier].name}" to "${maxOf(0, t.need - t.days)} more training day${if (t.need - t.days == 1) "" else "s"} and ${maxOf(0, t.needBeat - t.beat)} more lift${if (t.needBeat - t.beat == 1) "" else "s"} to beat this week") }
     if (vm.monthlyRecapDue()) list += Triple("crew", "📊", "Your crew’s monthly recap is in" to "See last month’s Champion and Most Improved")
     c.st.goals.filter { it.doneAt == null }.forEach { g -> if (c.goalInfo(g).status == "behind") list += Triple("stats", "🎯", "${c.exName(g.ex)} ${fmtN(g.w)} is behind pace" to "Open Goals to see your projection") }
@@ -44,8 +44,9 @@ fun SmartCard(vm: OverloadViewModel, c: Ctx, u: UiState) {
 /** Muscle map, fun stats and badges after finishing a workout. */
 @Composable
 fun Analysis(vm: OverloadViewModel, c: Ctx, s: Session, u: UiState) {
-    if (vm.crew.on && !s.posted && u.date == LocalDate.now())
-        OvButton("📣 Post to crew", { vm.openSheet(Sheet.PostWorkout(sid(s.date, s.day))) }, Modifier.padding(bottom = 12.dp), bg = Red, fg = Color.White, wide = true)
+    // 0.30: the workout's already in the feed; this adds a caption or selfie to that same post
+    if (vm.crew.on && !s.pcap && u.date == LocalDate.now())
+        OvButton("📣 Add a caption or selfie", { vm.openSheet(Sheet.PostWorkout(sid(s.date, s.day))) }, Modifier.padding(bottom = 12.dp), bg = Red, fg = Color.White, wide = true)
     val m = c.muscleSets(s); val keys = m.keys.sortedByDescending { m[it] }; val mx = maxOf(1, m.values.maxOrNull() ?: 1)
     OvCard {
         OvText("MUSCLES HIT", 13, FontWeight.ExtraBold, ov.mute)

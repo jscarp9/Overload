@@ -17,8 +17,10 @@ val VERSION: String = BuildConfig.VERSION_NAME
  * seenNews doesn't match. It's separate from VERSION because every push makes a new release, and
  * the sheet shouldn't pop up for releases with nothing new to say.
  */
-const val NEWS_ID = 8
+const val NEWS_ID = 9
 val NEWS = listOf(
+    "Every workout hits the feed" to "Finish a workout and it goes straight to your crew feed. Your workouts from the last 2 months are in there too, at the day you did them.",
+    "Selfies and captions" to "Want to add a photo or caption? Tap Add a caption or selfie after you finish, or the card at the top of the feed.",
     "A cleaner Crew" to "Crew is now three tabs: Feed, Board and Chat. Trophies, records, titles, rivals, awards and crew settings moved into the Crew page behind the gear.",
     "Tidier screens" to "Feed shows one card on top at most. Today and Stats have less on screen, with weekly quests and quest chains tucked into one Quests card.",
     "Smoother reordering" to "Drag the ≡ handle on any exercise in your plan and you'll feel a tick each time the drop spot changes, with a clear gap showing where it'll land.",
