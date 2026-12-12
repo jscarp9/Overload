@@ -300,6 +300,7 @@ class CrewService(private val vm: OverloadViewModel) {
             // 0.28: this month's and last month's showdown points
             put("mo", vm.jsonCodec.encodeToJsonElement(c.monthStat(monthKey())))
             put("lmo", vm.jsonCodec.encodeToJsonElement(c.monthStat(prevMonthKey())))
+            put("app", VERSION)  // 0.31
             vm.data.value.plan?.let { p -> put("plan", buildJsonObject { put("days", vm.jsonCodec.encodeToJsonElement(p)) }) }
             putJsonArray("days") { c.rs.map { it.date }.distinct().takeLast(21).forEach { add(it) } }
             putJsonObject("lifts") { top.forEach { (n, v) -> putJsonObject(n) { put("e", jsRound(v.first)); put("w", v.second); put("r", v.third) } } }

@@ -461,9 +461,11 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
         return m
     }
     fun exName(id: String, d: AppData = data.value): String =
-        exMap(d)[id]?.name ?: d.sessions.values.firstNotNullOfOrNull { it.names[id] } ?: id
-    fun exMuscle(id: String, d: AppData = data.value): String =
-        exMap(d)[id]?.m ?: LIB.firstOrNull { slug(it.name) == id }?.m ?: "Other"
+        exMap(d)[id]?.name ?: d.sessions.values.firstNotNullOfOrNull { it.names[id] } ?: d.settings.cx.firstOrNull { it.id == id }?.name ?: id
+    fun exMuscle(id: String, d: AppData = data.value): String {
+        val base = exMap(d)[id]?.m ?: LIB.firstOrNull { slug(it.name) == id }?.m ?: "Other"
+        return if (base != "Other") base else d.settings.cx.firstOrNull { it.id == id }?.m?.takeIf { it.isNotEmpty() } ?: base
+    }
     fun allIds(d: AppData = data.value): List<String> =
         (exMap(d).keys + d.sessions.values.flatMap { it.ex.keys }).distinct()
 
@@ -518,18 +520,18 @@ class OverloadViewModel(app: Application) : AndroidViewModel(app) {
         return id
     }
     fun openPicker(p: Picker?) = ui.update { it.copy(picker = p) }
-    fun pickExercise(name: String, m: String, lo: Int, hi: Int) {
+    fun pickExercise(name: String, m: String, lo: Int, hi: Int, forceId: String? = null) {
         val p = ui.value.picker ?: return
         val d = data.value
         if (p.ctx == "swap") {
             val (gi, ei) = p.key.split("-").map { it.toInt() }
             val orig = d.plan!![dayIdx(ui.value.date)].groups[gi][ei]
-            val ex = E(name, m, lo, hi, orig.sets, slug(name))
+            val ex = E(name, m, lo, hi, orig.sets, forceId ?: slug(name))
             editSession { it.copy(swap = it.swap + (orig.id to ex), names = it.names + (ex.id to name)) }
             say("Swapped to $name for today")
         } else {
             val di = if (p.ctx == "today") dayIdx(ui.value.date) else ui.value.pday
-            val ex = E(name, m, lo, hi, 2, uniqueId(name))
+            val ex = E(name, m, lo, hi, 2, forceId ?: uniqueId(name))
             editDay(di) { day ->
                 val g = day.groups.toMutableList()
                 if (p.gi >= 0 && p.gi < g.size) g[p.gi] = g[p.gi] + ex else g.add(listOf(ex))

@@ -124,6 +124,8 @@ data class Settings(
     val mrevSeen28: String? = null,
     // ---- 0.30: every finished workout posts on its own. Session key -> a signature of its sets (or "manual" for workouts posted by hand before this existed) ----
     val ap30: Map<String, String> = emptyMap(),
+    // ---- 0.31: exercises you've typed yourself, saved so they stick around and can pick a muscle ----
+    val cx: List<CustomEx> = emptyList(),
     // ---- cloud sync ----
     val acct: Acct? = null, val schema: Int = 0
 )
@@ -135,6 +137,8 @@ data class Settings(
 )
 /** Avatar: t = "icon" | "plate" | null (initials), v = icon or plate key, c = background colour. */
 @Serializable data class Av(val t: String? = null, val v: String? = null, val c: String? = null)
+/** 0.31: an exercise you typed yourself, saved so it sticks around and can light up the body map. */
+@Serializable data class CustomEx(val id: String, val name: String, val m: String = "Other", val lo: Int = 8, val hi: Int = 12, val ts: Long = 0)
 @Serializable data class GhostDay(val d: String = "", val n: Int = 0)
 
 @Serializable data class Cosmetics(val plate: List<String> = emptyList(), val aura: List<String> = emptyList(), val frame: List<String> = emptyList(), val tag: List<String> = emptyList())

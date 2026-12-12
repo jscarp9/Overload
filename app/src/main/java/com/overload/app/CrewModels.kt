@@ -110,7 +110,8 @@ data class MemberProfile(
     val plates: List<String> = emptyList(), val fav: String = "", val founder: Boolean = false, val og: Int = 0,
     val cofounder: Boolean = false,
     // 0.28: this month's and last month's showdown points
-    val mo: MonthStat? = null, val lmo: MonthStat? = null
+    val mo: MonthStat? = null, val lmo: MonthStat? = null,
+    val app: String = ""  // 0.31: the app version they published this profile from
 )
 @Serializable data class FlexStat(val k: String = "", val l: String = "", val v: String = "")
 @Serializable data class PrPt(val n: String = "", val w: Double = 0.0, val r: Int = 0, val d: String = "", val v: Double = 0.0)

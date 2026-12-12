@@ -385,21 +385,56 @@ fun PlateDialog(name: String, startW: Double?, unit: String, onClose: () -> Unit
 
 @Composable
 fun ExercisePicker(vm: OverloadViewModel, p: Picker) {
+    val d by vm.data.collectAsState()
     var q by remember { mutableStateOf("") }
+    var cxStep by remember { mutableStateOf<CustomEx?>(null) }
     val ql = q.trim().lowercase()
+    val customs = remember(d) { vm.ctx().customList() }
+    val matchedCustoms = remember(customs, ql) { customs.filter { ql.isEmpty() || it.name.lowercase().contains(ql) || it.m.lowercase().contains(ql) }.let { if (ql.isEmpty()) it.take(12) else it.take(20) } }
+    val exactCustomMatch = ql.isNotEmpty() && customs.any { it.name.lowercase() == ql }
     val list = LIB.filter { ql.isEmpty() || it.name.lowercase().contains(ql) || it.m.lowercase().contains(ql) }.take(40)
+
+    fun commit(ex: CustomEx) {
+        val saved = vm.saveCustomEx(ex)
+        vm.pickExercise(saved.name, saved.m, saved.lo, saved.hi, saved.id)
+    }
+    fun startCustom(name: String) {
+        val trimmed = name.trim(); if (trimmed.isEmpty()) return
+        val hit = customs.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+        if (hit != null) { if (hit.m.isEmpty() || hit.m == "Other") cxStep = hit else commit(hit) }
+        else cxStep = CustomEx(id = "", name = trimmed)
+    }
+
     AlertDialog(
         onDismissRequest = { vm.openPicker(null) },
         confirmButton = { OvButton("Close", { vm.openPicker(null) }, small = true) },
-        title = { Title(if (p.ctx == "swap") "Swap for today" else if (p.gi >= 0) "Add to superset ${'A' + p.gi}" else "Add exercise", 20) },
+        title = { Title(if (cxStep != null) "What does it work?" else if (p.ctx == "swap") "Swap for today" else if (p.gi >= 0) "Add to superset ${'A' + p.gi}" else "Add exercise", 20) },
         text = {
-            Column {
+            val cs = cxStep
+            if (cs != null) {
+                Column {
+                    OvText(cs.name, 17, FontWeight.Bold)
+                    Sub("This lights up the body map after your workout. It’s saved, so next time just search for it.", Modifier.padding(top = 4.dp, bottom = 10.dp))
+                    FlowRowC(gap = 8) { MUSCLES40.forEach { m -> Seg(m, cs.m == m) {
+                        val id = cs.id.ifEmpty { vm.ctx().customNewId(cs.name) }; commit(cs.copy(id = id, m = m)); cxStep = null
+                    } } }
+                    Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OvButton("Back", { cxStep = null }, small = true)
+                        OvButton("Skip", { val id = cs.id.ifEmpty { vm.ctx().customNewId(cs.name) }; commit(cs.copy(id = id, m = "Other")); cxStep = null }, small = true)
+                    }
+                }
+            } else Column {
                 TextBox(q, { q = it }, "Search 60+ exercises or type your own")
                 Spacer(Modifier.height(8.dp))
                 // 0.29.2: a fixed height, so the dialog doesn't resize while you type
                 LazyColumn(Modifier.height(320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (ql.isNotEmpty() && LIB.none { it.name.lowercase() == ql })
-                        item { PickRow("Add “${q.trim()}”", "Custom") { vm.pickExercise(q.trim(), "Other", 8, 12) } }
+                    if (matchedCustoms.isNotEmpty()) {
+                        item { Sub("YOUR EXERCISES", Modifier.padding(top = 2.dp)) }
+                        items(matchedCustoms) { cx -> PickRow(cx.name, if (cx.m.isNotEmpty() && cx.m != "Other") "${cx.m} · ${cx.lo}–${cx.hi}" else "Pick a muscle") { startCustom(cx.name) } }
+                    }
+                    if (ql.isNotEmpty() && !exactCustomMatch && LIB.none { it.name.lowercase() == ql })
+                        item { PickRow("Add “${q.trim()}”", "Custom") { startCustom(q) } }
+                    if (ql.isEmpty() && matchedCustoms.isNotEmpty() && list.isNotEmpty()) item { Sub("ALL EXERCISES", Modifier.padding(top = 6.dp)) }
                     items(list) { PickRow(it.name, "${it.m} · ${it.lo}–${it.hi}") { vm.pickExercise(it.name, it.m, it.lo, it.hi) } }
                 }
             }

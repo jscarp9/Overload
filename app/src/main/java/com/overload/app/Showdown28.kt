@@ -144,14 +144,16 @@ fun MonthBoard(vm: OverloadViewModel, c: Ctx, s: CrewState, u: UiState) {
             OvCard { Row(verticalAlignment = Alignment.CenterVertically) { OvText("👑", 16, modifier = Modifier.padding(end = 8.dp))
                 OvText("You lead by ${rows[0].second.mp - rows[1].second.mp} pts. ${rows[1].first.name} is next.", 14, modifier = Modifier.weight(1f)) } } }
         OvCard {
-            rows.forEachIndexed { i, (m, z) -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { vm.openSheet(Sheet.ProfilePage(m.id)) }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            rows.forEachIndexed { i, (m, z) -> val needsUpdate = m.profile?.mo == null && m.profile?.lmo == null
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { vm.openSheet(Sheet.ProfilePage(m.id)) }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 OvText("${i + 1}", 15, FontWeight.Black, ov.mute, Modifier.width(24.dp)); MemberAvatar(vm, m.id, m.name, 34); Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { OvText(m.name, 15, FontWeight.Bold); if (ch?.id == m.id) CrownBadge(ch.mo); if (m.ok) OvText(" ✓", 12, FontWeight.Black, Green) }
                     Bar(if (lead > 0) z.mp.toDouble() / lead else 0.0, GOLD28, Modifier.padding(vertical = 3.dp), 4)
-                    Sub("${z.days} day${if (z.days == 1) "" else "s"} · ${z.sets} sets · ${z.prs} PR${if (z.prs == 1) "" else "s"}")
+                    if (needsUpdate) Sub("Needs the app update to count", color = GOLD28)
+                    else Sub("${z.days} day${if (z.days == 1) "" else "s"} · ${z.sets} sets · ${z.prs} PR${if (z.prs == 1) "" else "s"}")
                 }
-                OvText("${z.mp}", 15, FontWeight.Black)
+                OvText(if (needsUpdate) "–" else "${z.mp}", 15, FontWeight.Black)
             } }
         }
     }

@@ -159,8 +159,12 @@ class Ctx(val d: AppData, val cs: CrewState?, val myId: String?, val now: LocalD
         plan.forEach { day -> day.groups.forEach { g -> g.forEach { if (it.id !in m) m[it.id] = it } } }
         m
     }
-    fun exName(id: String) = exMap[id]?.name ?: d.sessions.values.firstNotNullOfOrNull { it.names[id] } ?: id
-    fun exMuscle(id: String) = exMap[id]?.m ?: LIB.firstOrNull { slug(it.name) == id }?.m ?: "Other"
+    // 0.31: a custom exercise's saved name/muscle is the fallback once nothing else has it
+    fun exName(id: String): String = exMap[id]?.name ?: d.sessions.values.firstNotNullOfOrNull { it.names[id] } ?: st.cx.firstOrNull { it.id == id }?.name ?: id
+    fun exMuscle(id: String): String {
+        val base = exMap[id]?.m ?: LIB.firstOrNull { slug(it.name) == id }?.m ?: "Other"
+        return if (base != "Other") base else st.cx.firstOrNull { it.id == id }?.m?.takeIf { it.isNotEmpty() } ?: base
+    }
     fun exById(id: String): Exercise? = exMap[id] ?: d.sessions.values.firstNotNullOfOrNull { s -> s.swap.values.firstOrNull { it.id == id } }
 
     /** Sessions with at least one complete set, oldest first. A timed-only (cardio/hold) session still counts. */

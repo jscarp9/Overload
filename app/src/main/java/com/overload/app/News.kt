@@ -17,8 +17,10 @@ val VERSION: String = BuildConfig.VERSION_NAME
  * seenNews doesn't match. It's separate from VERSION because every push makes a new release, and
  * the sheet shouldn't pop up for releases with nothing new to say.
  */
-const val NEWS_ID = 9
+const val NEWS_ID = 10
 val NEWS = listOf(
+    "Custom exercises stick" to "Add your own exercise once and it's saved. Next time it shows up under Your exercises when you search, with your last weight and reps.",
+    "They light up the body map" to "Pick what a custom exercise works and it shows on your post-workout body map.",
     "Every workout hits the feed" to "Finish a workout and it goes straight to your crew feed. Your workouts from the last 2 months are in there too, at the day you did them.",
     "Selfies and captions" to "Want to add a photo or caption? Tap Add a caption or selfie after you finish, or the card at the top of the feed.",
     "A cleaner Crew" to "Crew is now three tabs: Feed, Board and Chat. Trophies, records, titles, rivals, awards and crew settings moved into the Crew page behind the gear.",
