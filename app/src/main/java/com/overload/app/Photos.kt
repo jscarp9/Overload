@@ -42,7 +42,7 @@ import kotlin.math.roundToInt
 
 /*
  * 0.26: selfie posts. A photo added to "Post to crew" is cropped to 4:5 and shrunk under
- * ~180 KB on the phone, then uploaded to the Overload server (crew/photo/*, shared with the
+ * ~180 KB on the phone, then uploaded to the Overload server (crew/photo endpoint, shared with the
  * web app) so only crew members can see it. It stays on this phone in Progress photos even
  * after it leaves the crew feed (6 months, or sooner if removed).
  */
