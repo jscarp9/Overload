@@ -48,8 +48,8 @@ fun Title(t: String, size: Int = 32, color: Color = ov.ink, modifier: Modifier =
     OvText(t, size, FontWeight.Black, color, modifier)
 
 @Composable
-fun Sub(t: String, modifier: Modifier = Modifier, color: Color = ov.mute) =
-    OvText(t, 13, FontWeight.Normal, color, modifier)
+fun Sub(t: String, modifier: Modifier = Modifier, color: Color = ov.mute, align: TextAlign? = null) =
+    OvText(t, 13, FontWeight.Normal, color, modifier, align)
 
 @Composable
 fun OvButton(

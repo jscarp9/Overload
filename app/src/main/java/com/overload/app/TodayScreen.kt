@@ -415,9 +415,9 @@ fun ExercisePicker(vm: OverloadViewModel, p: Picker) {
                 Column {
                     OvText(cs.name, 17, FontWeight.Bold)
                     Sub("This lights up the body map after your workout. It’s saved, so next time just search for it.", Modifier.padding(top = 4.dp, bottom = 10.dp))
-                    FlowRowC(gap = 8) { MUSCLES40.forEach { m -> Seg(m, cs.m == m) {
+                    FlowRowC(gap = 8) { MUSCLES40.forEach { m -> Seg(m, cs.m == m, {
                         val id = cs.id.ifEmpty { vm.ctx().customNewId(cs.name) }; commit(cs.copy(id = id, m = m)); cxStep = null
-                    } } }
+                    }) } }
                     Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OvButton("Back", { cxStep = null }, small = true)
                         OvButton("Skip", { val id = cs.id.ifEmpty { vm.ctx().customNewId(cs.name) }; commit(cs.copy(id = id, m = "Other")); cxStep = null }, small = true)
