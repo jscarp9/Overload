@@ -6,11 +6,11 @@ Overload is a simple workout log built around progressive overload. Pick a plan,
 
 ## Install
 
-1. Open the [Releases](../../releases) page and download the newest `overload-0.25.x.apk`.
+1. Open the [Releases](../../releases) page and download the newest `overload-0.31.x.apk`.
 2. Open it on your Android phone. If asked, allow installs from your browser or file manager.
 3. Later updates install over the top and keep your data.
 
-Every push to the `kotlin` branch builds a new release automatically. The app is at version **0.25**, matching the web app (0.25.1). Releases are numbered 0.25.1, 0.25.2, … When the web app moves to a new version, change `overloadVersion` in `gradle.properties` to match.
+Every push to the `kotlin` branch builds a new release automatically. The app is at version **0.31**, matching the web app. Releases are numbered 0.31.1, 0.31.2, … When the web app moves to a new version, change `overloadVersion` in `gradle.properties` to match.
 
 ## Features
 
