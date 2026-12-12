@@ -158,6 +158,19 @@ fun parseChatMsg(e: kotlinx.serialization.json.JsonElement?): ChatMsg? = e?.let 
 
 private val lenient = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
 
+/**
+ * A bad field anywhere inside a member's (large, fast-growing) profile shouldn't erase the member
+ * themselves -- that previously showed real, active members as "Former member" everywhere their
+ * name is looked up, because one broken profile field failed the whole Member decode. Decoding the
+ * profile separately means only the profile (badges, rank, stats) is lost, never the name/id.
+ */
+private fun parseMember(e: kotlinx.serialization.json.JsonElement): Member? {
+    val o = e as? JsonObject ?: return null
+    val bare = runCatching { lenient.decodeFromJsonElement<Member>(JsonObject(o.filterKeys { it != "profile" })) }.getOrNull() ?: return null
+    val profile = runCatching { o["profile"]?.let { lenient.decodeFromJsonElement<MemberProfile>(it) } }.getOrNull()
+    return bare.copy(profile = profile)
+}
+
 /** Decodes the server's crew state, skipping any member or post that doesn't fit. */
 fun parseCrewState(o: JsonObject): CrewState? {
     if (o["crew"] !is JsonObject) return null
@@ -165,7 +178,7 @@ fun parseCrewState(o: JsonObject): CrewState? {
         (o[key] as? JsonArray)?.mapNotNull { runCatching { f(it) }.getOrNull() } ?: emptyList()
     return CrewState(
         crew = runCatching { lenient.decodeFromJsonElement<CrewInfo>(o["crew"]!!) }.getOrElse { CrewInfo() },
-        members = list("members") { lenient.decodeFromJsonElement<Member>(it) },
+        members = (o["members"] as? JsonArray)?.mapNotNull { parseMember(it) } ?: emptyList(),
         posts = list("posts") { lenient.decodeFromJsonElement<Post>(it) },
         events = list("events") { lenient.decodeFromJsonElement<CrewEvent>(it) },
         votes = runCatching { o["votes"]?.let { lenient.decodeFromJsonElement<Map<String, Map<String, VoteCat>>>(it) } }.getOrNull() ?: emptyMap(),
