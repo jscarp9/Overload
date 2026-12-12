@@ -84,6 +84,7 @@ fun SettingsScreen(vm: OverloadViewModel, d: AppData) {
             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("lb", "kg").forEach { k -> Seg(k, st.unit == k, { vm.setSettings { s -> s.copy(unit = k) } }) }
             }
+            TogRowPub("Welcome screen", "Quick intro when you open the app", st.splash) { v -> vm.setSettings { s -> s.copy(splash = v) } }
             Sub("App theme colours, backgrounds and sounds are in Profile → Customize.", Modifier.padding(top = 6.dp))
         }
         "workout" -> OvCard {

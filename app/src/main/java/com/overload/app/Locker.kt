@@ -143,7 +143,7 @@ val LOOK_DEF = mapOf("accent" to "red", "bg" to "classic", "welcome" to "classic
 val LK_ICON = mapOf("accent" to "🎨", "bg" to "🌌", "welcome" to "👋", "icon" to "📱", "setfx" to "✨", "prfx" to "🎉", "rest" to "⏱", "sound" to "🔊",
     "nameFx" to "🔤", "card" to "🃏", "share" to "📸", "react" to "😂")
 /** Locker categories that only change something in the web app (no splash, share card or icon switching on Android yet). */
-val WEB_ONLY_LOOKS = setOf("welcome", "icon", "share")
+val WEB_ONLY_LOOKS = setOf("icon", "share")
 
 /** All reactions, in order. The crest one is drawn as the crew crest. */
 val RE14 = linkedMapOf("fire" to "🔥", "muscle" to "💪", "trophy" to "🏆", "clap" to "👏", "heart" to "❤️", "crown" to "👑", "rocket" to "🚀",

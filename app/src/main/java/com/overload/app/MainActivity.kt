@@ -57,6 +57,7 @@ fun App(vm: OverloadViewModel) {
     LaunchedEffect(Unit) { vm.toasts.collect { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(it, duration = SnackbarDuration.Short) } }
     LaunchedEffect(u.tab, u.settings, u.prog, u.profile, u.sub) { scroll.scrollTo(0) }
     val c by vm.engCtx.collectAsState()
+    var showSplash by remember { mutableStateOf(d.plan != null && d.settings.splash) }
 
     // Universal back: unwind whatever's open on top before letting the system back finish/exit the app.
     BackHandler(enabled = u.news || u.sheet != null || u.cine != null || u.yir || u.picker != null || u.editNote != null || u.settings || u.profile || u.tab != "log") {
@@ -82,7 +83,7 @@ fun App(vm: OverloadViewModel) {
     val art = when { d.plan == null -> "log"; u.settings -> "set"; u.profile || u.tab == "me" -> "stats"; u.tab == "crew" -> if (u.sub["crew"] == "arena") "stats" else "prog"
         u.tab == "stats" && u.sub["stats"] == "lifts" -> "prog"; u.tab == "plan" && u.sub["plan"] == "notes" -> "notes"; else -> u.tab }
     OverloadTheme(d.settings.theme, art, c.look("bg")) {
-        if (u.news) WhatsNewDialog { vm.closeNews() }
+        if (u.news && !showSplash) WhatsNewDialog { vm.closeNews() }
         u.sheet?.let { sh -> BottomSheet({ vm.closeSheet() }) { SheetBody(vm, c, u, sh) } }
         Scaffold(
             containerColor = Color.Transparent,
@@ -125,6 +126,7 @@ fun App(vm: OverloadViewModel) {
         HypeBurst(u.hype.first, u.hype.second)
         u.cine?.let { Cinematic(vm, it) }
         if (u.yir) YearInReview(vm, c)
+        if (showSplash) WelcomeSplash(vm, d, c) { showSplash = false }
     }
 }
 
@@ -153,7 +155,7 @@ private fun TopBar(vm: OverloadViewModel, d: AppData, c: Ctx, u: UiState) {
             // 0.17: the backup reminder is a red dot on the gear
             val bk = backupDue(d) && d.settings.acct == null && !u.settings
             Box(Modifier.size(44.dp).background(ov.card, RoundedCornerShape(14.dp)).clickable { vm.toggleSettings() }, contentAlignment = Alignment.Center) {
-                OvText("⚙", 22); if (bk) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(9.dp).background(Red, RoundedCornerShape(5.dp)))
+                NavIcon(NavGlyph.Gear, ov.ink, Modifier.size(22.dp)); if (bk) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(9.dp).background(Red, RoundedCornerShape(5.dp)))
             }
         }
     }
@@ -161,15 +163,16 @@ private fun TopBar(vm: OverloadViewModel, d: AppData, c: Ctx, u: UiState) {
 
 @Composable
 private fun NavBar(vm: OverloadViewModel, u: UiState) {
-    val items = listOf("log" to ("🏋️" to "Today"), "crew" to ("🏟️" to "Crew"), "me" to ("🪪" to "Profile"), "stats" to ("📊" to "Stats"), "plan" to ("☰" to "Plan"))
+    val items = listOf("log" to (NavGlyph.Today to "Today"), "crew" to (NavGlyph.Crew to "Crew"), "me" to (NavGlyph.Profile to "Profile"), "stats" to (NavGlyph.Stats to "Stats"), "plan" to (NavGlyph.Plan to "Plan"))
     val dot = vm.crew.on && (vm.crew.bellUnread() > 0 || vm.chat.unread() > 0 || vm.monthlyRecapDue())
     Row(Modifier.fillMaxWidth().background(ov.card.copy(alpha = .92f), RoundedCornerShape(24.dp)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (k, v) ->
             val sel = !u.settings && (u.tab == k || (k == "me" && u.profile))
+            val tint = if (sel) ov.bg else ov.mute
             Column(Modifier.weight(1f).height(52.dp).background(if (sel) ov.ink else Color.Transparent, RoundedCornerShape(18.dp)).clickable { vm.setTab(k) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box { OvText(v.first, 18); if (k == "crew" && dot) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp).size(8.dp).background(Red, RoundedCornerShape(4.dp))) }
-                OvText(v.second, 11, FontWeight.Bold, if (sel) ov.bg else ov.mute)
+                Box { NavIcon(v.first, tint, Modifier.size(20.dp)); if (k == "crew" && dot) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp).size(8.dp).background(Red, RoundedCornerShape(4.dp))) }
+                OvText(v.second, 11, FontWeight.Bold, tint, Modifier.padding(top = 2.dp))
             }
         }
     }
