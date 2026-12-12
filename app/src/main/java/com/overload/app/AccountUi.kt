@@ -14,11 +14,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /** Settings card: create an account / sign in, or sync status and account actions. */
 @Composable
 fun AccountCard(vm: OverloadViewModel, d: AppData, confirm: String?) {
     val a = d.settings.acct; val s by vm.sync.status.collectAsState(); val days by vm.sync.cloudDays.collectAsState()
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     OvCard {
         if (a == null) {
             Title("☁️ Back up and sync", 20)
@@ -34,10 +36,11 @@ fun AccountCard(vm: OverloadViewModel, d: AppData, confirm: String?) {
             if (s.at > 0) " · ${ago(s.at)} ago" else "", Modifier.padding(vertical = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OvButton("Sync now", { vm.sync.now(true) { vm.toast(if (vm.sync.status.value.state == "ok") "Synced ✓" else "Sync failed. Will retry") } }, small = true)
+            OvButton("🔑 Add passkey", { scope.launch { createPasskey(ctx, vm) } }, small = true)
             OvButton(if (confirm == "acout") "Tap again" else "Sign out", {
                 if (confirm != "acout") { vm.setConfirm("acout"); vm.toast("Tap Sign out again. Your data stays on this phone and in the cloud") } else { vm.setConfirm(null); vm.sync.signOut() } }, small = true)
         }
-        Sub("Passkeys made on the web app work there. On Android, sign in with your recovery code.", Modifier.padding(top = 8.dp))
+        Sub("Add a passkey (Face ID / fingerprint) to sign in faster on this phone or the web app.", Modifier.padding(top = 8.dp))
         days?.let { list -> if (list.isNotEmpty()) {
             OvText("CLOUD · LAST 30 DAYS", 13, FontWeight.ExtraBold, ov.mute, Modifier.padding(top = 12.dp, bottom = 6.dp))
             list.reversed().chunked(3).forEach { row -> Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -53,19 +56,20 @@ fun AccountCard(vm: OverloadViewModel, d: AppData, confirm: String?) {
 @Composable
 fun SignInSheet(vm: OverloadViewModel) {
     var code by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     SheetHead("Sign in", "Cancel") { vm.closeSheet() }
-    OvText("USE YOUR RECOVERY CODE", 13, FontWeight.ExtraBold, ov.mute, Modifier.padding(bottom = 6.dp))
+    OvButton("🔑 Sign in with passkey", { scope.launch { loginWithPasskey(ctx, vm) } }, Modifier.padding(bottom = 14.dp), bg = Red, fg = Color.White, wide = true)
+    OvText("OR USE YOUR RECOVERY CODE", 13, FontWeight.ExtraBold, ov.mute, Modifier.padding(bottom = 6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         TextBox(code, { code = it.uppercase() }, "ABCD-EFGH-JKLM-NPQR", Modifier.weight(1f))
         OvButton(if (busy) "…" else "Go", { if (!busy) { busy = true; vm.sync.recover(code) { busy = false } } }, bg = Red, fg = Color.White)
     }
     Sub("Workouts already on this phone get merged with your account. Nothing is deleted.", Modifier.padding(top = 12.dp))
-    Sub("Made your account with a passkey on the web app? Open Overload on the web, go to Settings → Back up and sync, and use the recovery code you saved then.", Modifier.padding(top = 8.dp))
 }
 
 @Composable
 fun RecoveryCodeSheet(vm: OverloadViewModel, code: String) {
-    val ctx = LocalContext.current
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     Title("Save your recovery code", 24)
     Sub("This code is the master key to your account. Save it somewhere safe, like your notes app or a screenshot. It can't be shown again.", Modifier.padding(vertical = 8.dp))
     Column(Modifier.fillMaxWidth().background(ov.soft, RoundedCornerShape(18.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -75,7 +79,8 @@ fun RecoveryCodeSheet(vm: OverloadViewModel, code: String) {
             OvButton("Share", { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My Overload recovery code: $code"), null)) }, small = true)
         }
     }
-    OvButton("I saved it", { vm.closeSheet(); vm.toast("Backup and sync is on ☁️") }, Modifier.padding(top = 12.dp), bg = Red, fg = Color.White, wide = true)
+    OvButton("🔑 Add a passkey too", { scope.launch { if (createPasskey(ctx, vm)) { vm.closeSheet(); vm.toast("Backup and sync is on ☁️") } } }, Modifier.padding(top = 12.dp), wide = true)
+    OvButton("I saved it", { vm.closeSheet(); vm.toast("Backup and sync is on ☁️") }, Modifier.padding(top = 8.dp), bg = Red, fg = Color.White, wide = true)
 }
 
 @Composable

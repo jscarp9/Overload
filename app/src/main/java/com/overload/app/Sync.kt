@@ -200,6 +200,20 @@ class SyncService(private val vm: OverloadViewModel) {
         } catch (e: SyncError) { vm.toast(if (e.status == 404) "That code doesn’t match an account" else "Could not sign in. Check your connection") }
         done()
     }
+    // ---------- passkeys (same /vault/challenge + /vault/passkey/* protocol as the web app) ----------
+    suspend fun challenge(): String = vault("/challenge", buildJsonObject {})["challenge"]!!.jsonPrimitive.content
+    suspend fun registerPasskey(credId: String, publicKey: String, alg: Int, label: String) =
+        vault("/passkey/register", acctBody { put("id", credId); put("publicKey", publicKey); put("alg", alg); put("label", label) })
+    suspend fun loginPasskey(credId: String, userHandle: String, clientDataJSON: String, authenticatorData: String, signature: String) =
+        vault("/passkey/login", buildJsonObject { put("id", credId); put("userHandle", userHandle); put("clientDataJSON", clientDataJSON); put("authenticatorData", authenticatorData); put("signature", signature) })
+    /** Mirrors the success half of recover() above, shared with passkey sign-in. */
+    fun afterPasskeyLogin(id: String, token: String) = scope.launch {
+        vm.closeSheet(); vm.toast("Signed in. Syncing your data…")
+        vm.setSettings { it.copy(acct = Acct(id, token)) }
+        saveBase(SyncBase(first = true)); status.value = SyncStatus("pending"); run(true); startPoll()
+        if (vm.crew.on) vm.crew.sync(true)
+        vm.toast("All synced ✓")
+    }
     fun signOut() = scope.launch {
         runCatching { vault("/signout", acctBody()) }
         vm.setSettings { it.copy(acct = null) }; saveBase(null); poll?.cancel(); status.value = SyncStatus(); cloudDays.value = null
