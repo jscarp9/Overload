@@ -2,6 +2,7 @@ package com.overload.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -56,6 +57,21 @@ fun App(vm: OverloadViewModel) {
     LaunchedEffect(Unit) { vm.toasts.collect { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(it, duration = SnackbarDuration.Short) } }
     LaunchedEffect(u.tab, u.settings, u.prog, u.profile, u.sub) { scroll.scrollTo(0) }
     val c by vm.engCtx.collectAsState()
+
+    // Universal back: unwind whatever's open on top before letting the system back finish/exit the app.
+    BackHandler(enabled = u.news || u.sheet != null || u.cine != null || u.yir || u.picker != null || u.editNote != null || u.settings || u.profile || u.tab != "log") {
+        when {
+            u.news -> vm.closeNews()
+            u.sheet != null -> vm.closeSheet()
+            u.cine != null -> vm.closeCine()
+            u.yir -> vm.openYear(false)
+            u.picker != null -> vm.openPicker(null)
+            u.editNote != null -> vm.editNote(null)
+            u.settings -> if (u.set17 != null) vm.ui.value = u.copy(set17 = null) else vm.toggleSettings()
+            u.profile -> vm.openProfile(false)
+            u.tab != "log" -> vm.setTab("log")
+        }
+    }
 
     val view = LocalView.current
     val s = vm.session(d, u)
@@ -120,7 +136,7 @@ private fun TopBar(vm: OverloadViewModel, d: AppData, c: Ctx, u: UiState) {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Plate("red", "done", Modifier.size(30.dp)); Spacer(Modifier.width(8.dp)); Title("Overload", 26)
+                Plate("red", "done", Modifier.size(30.dp)); Spacer(Modifier.width(8.dp)); Title("Overload", 26, maxLines = 1)
                 if (d.settings.acct != null) Box(Modifier.padding(start = 8.dp).size(9.dp).background(when (sync.state) { "pending" -> Color(0xFFFFBE0B); "err", "held" -> Red; else -> Green }, RoundedCornerShape(5.dp)))
             }
             if (d.settings.name.isNotEmpty()) Sub("$greet, ${d.settings.name}", Modifier.padding(top = 2.dp))

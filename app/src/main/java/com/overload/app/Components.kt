@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,12 +41,13 @@ fun OvCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() ->
 
 @Composable
 fun OvText(t: String, size: Int = 16, weight: FontWeight = FontWeight.Normal, color: Color = ov.ink,
-           modifier: Modifier = Modifier, align: TextAlign? = null) =
-    Text(t, modifier, color = color, fontSize = size.sp, fontWeight = weight, textAlign = align, lineHeight = (size * 1.25).sp)
+           modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE) =
+    Text(t, modifier, color = color, fontSize = size.sp, fontWeight = weight, textAlign = align, lineHeight = (size * 1.25).sp,
+        maxLines = maxLines, overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis)
 
 @Composable
-fun Title(t: String, size: Int = 32, color: Color = ov.ink, modifier: Modifier = Modifier) =
-    OvText(t, size, FontWeight.Black, color, modifier)
+fun Title(t: String, size: Int = 32, color: Color = ov.ink, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) =
+    OvText(t, size, FontWeight.Black, color, modifier, maxLines = maxLines)
 
 @Composable
 fun Sub(t: String, modifier: Modifier = Modifier, color: Color = ov.mute, align: TextAlign? = null) =
